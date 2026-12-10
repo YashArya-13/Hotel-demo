@@ -1,230 +1,268 @@
-import React, { useEffect, useState } from "react";
-import { getRooms, FALLBACK_ROOMS } from "../services/api";
-import Navbar from "../components/Navbar";
+import React, { useState } from "react";
+import { ArrowRight, Star, Compass, Utensils, MessageCircle, Sparkles } from "lucide-react";
+import { ROOMS, getOwnerWhatsappNumber } from "../services/hotelService";
+import { Link, useRouter } from "../context/RouterContext";
+import { useCurrency } from "../context/CurrencyContext";
 import Hero from "../components/Hero";
 import EstateStory from "../components/EstateStory";
 import RoomCard from "../components/RoomCard";
 import SuiteModal from "../components/SuiteModal";
-import EstateMap from "../components/EstateMap";
-import SafariTracker from "../components/SafariTracker";
-import CuratedPackages from "../components/CuratedPackages";
-import DiningSection from "../components/DiningSection";
-import WellnessSection from "../components/WellnessSection";
-import ExperiencesSection from "../components/ExperiencesSection";
-import PhotoGallery from "../components/PhotoGallery";
-import ReviewsSection from "../components/ReviewsSection";
-import BookingForm from "../components/BookingForm";
-import FaqSection from "../components/FaqSection";
-import Footer from "../components/Footer";
-import ConciergeWidget from "../components/ConciergeWidget";
-import AiConciergeModal from "../components/AiConciergeModal";
 
 export default function Home() {
-  const [rooms, setRooms] = useState(FALLBACK_ROOMS);
-  const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [selectedSuiteForModal, setSelectedSuiteForModal] = useState(null);
-  const [prefillData, setPrefillData] = useState(null);
-  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const { navigate } = useRouter();
+  const { formatPrice } = useCurrency();
+  const [selectedSuite, setSelectedSuite] = useState(null);
 
-  useEffect(() => {
-    getRooms()
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setRooms(data);
-        }
-      })
-      .catch((err) => {
-        console.warn("Could not fetch remote rooms, falling back:", err);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const featuredRooms = ROOMS.slice(0, 2);
 
-  // Filtered rooms based on category tab
-  const categories = ["All", "Garden View", "Forest Suite", "Private Villa", "Classic Room"];
+  const gateways = [
+    {
+      title: "Suites & Villas",
+      subtitle: "4 Curated Sanctuaries",
+      desc: "Garden-view chambers, serene suites, and family wings starting at " + formatPrice(2800) + "/night.",
+      image: "/images/suite-deluxe.jpg",
+      to: "/suites",
+    },
+    {
+      title: "Corbett Safaris & Grounds",
+      subtitle: "Dhikala · Bijrani · Jhirna",
+      desc: "Interactive zone tracker, advance jeep permit coordination, and property map.",
+      image: "/images/hotel-exterior.jpg",
+      to: "/experiences",
+    },
+    {
+      title: "In-House Kitchen & Dining",
+      subtitle: "Fresh Pahadi & Homestyle Meals",
+      desc: "Modern modular culinary prep, terrace dining, and dawn safari breakfast hampers.",
+      image: "/images/hotel-kitchen.jpg",
+      to: "/dining",
+    },
+    {
+      title: "Visual Portfolio",
+      subtitle: "Inside Mulberry",
+      desc: "Browse our real architecture, manicured front lawns, suites, and kitchen spaces.",
+      image: "/images/suite-serene.jpg",
+      to: "/gallery",
+    },
+  ];
 
-  const filteredRooms = rooms.filter((r) => {
-    if (activeCategory === "All") return true;
-    if (r.category && r.category.toLowerCase().includes(activeCategory.toLowerCase())) return true;
-    if (r.name && r.name.toLowerCase().includes(activeCategory.toLowerCase())) return true;
-    return false;
-  });
+  const reviews = [
+    {
+      guest: "Vikram & Radhika Singhania",
+      city: "New Delhi",
+      quote: "Quiet, sunlit rooms and genuinely warm service right near Corbett National Park.",
+    },
+    {
+      guest: "Alexander Wright",
+      city: "London, UK",
+      quote: "Spotless grounds, thoughtful hosts, and effortless morning safari coordination.",
+    },
+    {
+      guest: "Meera & Siddharth Mehta",
+      city: "Mumbai",
+      quote: "Relaxed lawn evenings and fresh homestyle food from their kitchen made our trip special.",
+    },
+  ];
 
-  // Handler when user clicks "Reserve This Suite" on a room card or modal
-  function handleEnquireSuite(roomId) {
-    setPrefillData((prev) => ({
-      ...prev,
-      room_type: roomId,
-    }));
-    const el = document.getElementById("reservation");
-    el?.scrollIntoView({ behavior: "smooth" });
-  }
-
-  // Handler when user submits the quick filter bar in Hero
-  function handleHeroQuickFilter(data) {
-    setPrefillData(data);
-  }
-
-  // Handler when user selects a Safari zone in SafariTracker
-  function handleSelectSafari(zoneName) {
-    setPrefillData((prev) => ({
-      ...prev,
-      safariRequested: true,
-      message: (prev?.message ? prev.message + "\n" : "") + `[Inquired Safari Zone: ${zoneName}]`,
-    }));
-    const el = document.getElementById("reservation");
-    el?.scrollIntoView({ behavior: "smooth" });
-  }
-
-  // Handler when user selects a Package in CuratedPackages
-  function handleSelectPackage(pkg) {
-    setPrefillData((prev) => ({
-      ...prev,
-      message: (prev?.message ? prev.message + "\n" : "") + `[Selected Package: ${pkg.title} - ${pkg.nights} (${pkg.price})]`,
-    }));
-    const el = document.getElementById("reservation");
-    el?.scrollIntoView({ behavior: "smooth" });
-  }
+  const handleReserveRoom = (roomId) => {
+    navigate(`/reserve?suite=${roomId}`, { state: { room_type: roomId } });
+  };
 
   return (
-    <div className="luxury-app-root">
-      <Navbar
-        onBookClick={() => {
-          const el = document.getElementById("reservation");
-          el?.scrollIntoView({ behavior: "smooth" });
-        }}
-        onOpenAiChat={() => setIsAiChatOpen(true)}
-      />
+    <div>
+      {/* 1. Hero + Quick Booking Dock */}
+      <Hero rooms={ROOMS} />
 
-      <main>
-        {/* Cinematic Hero */}
-        <Hero rooms={rooms} onQuickFilter={handleHeroQuickFilter} />
+      {/* 2. Barefoot Heritage & Estate Architecture */}
+      <EstateStory />
 
-        {/* Heritage & Estate Story */}
-        <EstateStory />
-
-        {/* Suites & Private Villas */}
-        <section className="suites-section section-padding bg-surface" id="suites">
-          <div className="container">
-            <div className="row align-items-end mb-5">
-              <div className="col-lg-7">
-                <div className="section-label-luxury">
-                  <span className="label-line"></span>
-                  ACCOMMODATION PORTFOLIO
-                </div>
-                <h2 className="section-headline-serif">
-                  Sanctuaries of Rest,<br />
-                  <em>Designed for Solitude.</em>
-                </h2>
-              </div>
-              <div className="col-lg-5 text-lg-end mt-3 mt-lg-0">
-                <p className="text-muted-luxury mb-0">
-                  Each suite and private villa at Mulberry captures the serenity of Ramnagar's sal forests, featuring handcrafted teak furnishings, organic linens, and personal butler attention.
-                </p>
-              </div>
+      {/* 3. Signature Suites Preview */}
+      <section className="section-pad bg-sand">
+        <div className="container">
+          <div className="row align-items-end mb-4">
+            <div className="col-lg-7">
+              <span className="eyebrow-label">Signature Sanctuaries</span>
+              <h2 className="editorial-heading">
+                Suites Crafted for <em>Quiet Mornings.</em>
+              </h2>
             </div>
-
-            {/* Category Filter Pills */}
-            <div className="suites-filter-tabs d-flex flex-wrap gap-2 mb-5">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  className={`btn-luxury-pill ${activeCategory === cat ? "active" : ""}`}
-                  onClick={() => setActiveCategory(cat)}
-                >
-                  {cat === "All" ? "All Sanctuaries" : cat}
-                </button>
-              ))}
+            <div className="col-lg-5 text-lg-end mt-3 mt-lg-0">
+              <Link to="/suites" className="btn-stone-outline">
+                View All 4 Suites <ArrowRight size={14} />
+              </Link>
             </div>
+          </div>
 
-            {/* Rooms Grid */}
-            {loading ? (
-              <div className="text-center py-5">
-                <div className="spinner-border text-warning" role="status">
-                  <span className="visually-hidden">Loading suites...</span>
-                </div>
-                <p className="text-muted-luxury mt-3 small">Loading available sanctuaries...</p>
+          <div className="row g-4">
+            {featuredRooms.map((room) => (
+              <div key={room.id} className="col-lg-6">
+                <RoomCard
+                  room={room}
+                  onEnquire={handleReserveRoom}
+                  onViewDetails={(r) => setSelectedSuite(r)}
+                />
               </div>
-            ) : filteredRooms.length > 0 ? (
-              <div className="row g-4">
-                {filteredRooms.map((room) => (
-                  <div key={room.id} className="col-lg-6">
-                    <RoomCard
-                      room={room}
-                      onEnquire={handleEnquireSuite}
-                      onViewDetails={(r) => setSelectedSuiteForModal(r)}
-                    />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Corbett Wilderness & Culinary Editorial Split */}
+      <section className="section-pad bg-linen">
+        <div className="container">
+          <div className="row g-4 align-items-stretch">
+            <div className="col-lg-6">
+              <div className="soneva-card h-100 d-flex flex-column">
+                <div className="soneva-media">
+                  <img src="/images/hotel-exterior.jpg" alt="Jim Corbett Gateway at Mulberry" loading="lazy" />
+                  <span className="soneva-tag">15 Mins to Safari Gates</span>
+                </div>
+                <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
+                  <div>
+                    <div className="x-small text-accent fw-medium d-inline-flex align-items-center gap-1 mb-2">
+                      <Compass size={13} /> Corbett National Park
+                    </div>
+                    <h3 className="font-serif fs-2 text-ink mb-2">
+                      Dawn Drives into Dhikala, Bijrani &amp; Jhirna
+                    </h3>
+                    <p className="text-secondary-stone small mb-4">
+                      Stay peacefully outside the crowded market strip while staying minutes from Ramnagar&apos;s primary safari gates, complete with permit assistance and early 5:30 AM departure support.
+                    </p>
                   </div>
-                ))}
+                  <Link to="/experiences?tab=safaris" className="btn-stone-outline align-self-start">
+                    Explore Safari Zones <ArrowRight size={14} />
+                  </Link>
+                </div>
               </div>
-            ) : (
-              <div className="text-center py-5 bg-white border p-4">
-                <h4 className="font-serif">No suites match this filter</h4>
-                <p className="text-muted small">Please select another sanctuary category above.</p>
-                <button className="btn btn-luxury-outline-dark btn-sm mt-2" onClick={() => setActiveCategory("All")}>
-                  Show All Sanctuaries
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
+            </div>
 
-        {/* Modal for Suite Overview */}
-        {selectedSuiteForModal && (
-          <SuiteModal
-            suite={selectedSuiteForModal}
-            onClose={() => setSelectedSuiteForModal(null)}
-            onSelectSuite={(r) => handleEnquireSuite(r.id)}
-          />
-        )}
-
-        {/* Interactive 10-Acre Estate Map */}
-        <EstateMap />
-
-        {/* Corbett Wildlife Safari Zone Tracker */}
-        <SafariTracker onSelectSafari={handleSelectSafari} />
-
-        {/* Curated Signature Packages */}
-        <CuratedPackages onSelectPackage={handleSelectPackage} />
-
-        {/* Gastronomy & Lounges */}
-        <DiningSection />
-
-        {/* Soma Wellness & Spa */}
-        <WellnessSection />
-
-        {/* Corbett Expeditions */}
-        <ExperiencesSection />
-
-        {/* Interactive Photo Lightbox Gallery */}
-        <PhotoGallery />
-
-        {/* Discerning Guest Accolades */}
-        <ReviewsSection />
-
-        {/* VIP Reservation Section */}
-        <section className="reservation-section section-padding bg-noir" id="reservation">
-          <div className="container">
-            <div className="row justify-content-center">
-              <div className="col-xl-9 col-lg-10">
-                <BookingForm rooms={rooms} prefillData={prefillData} />
+            <div className="col-lg-6">
+              <div className="soneva-card h-100 d-flex flex-column">
+                <div className="soneva-media">
+                  <img src="/images/hotel-kitchen.jpg" alt="In-House Modular Kitchen at Mulberry" loading="lazy" />
+                  <span className="soneva-tag">Fresh Homestyle Prep</span>
+                </div>
+                <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
+                  <div>
+                    <div className="x-small text-accent fw-medium d-inline-flex align-items-center gap-1 mb-2">
+                      <Utensils size={13} /> Dining &amp; Kitchen
+                    </div>
+                    <h3 className="font-serif fs-2 text-ink mb-2">
+                      Wholesome Kumaoni Meals, Cooked Fresh
+                    </h3>
+                    <p className="text-secondary-stone small mb-4">
+                      From comforting Pahadi thalis and freshly prepared breakfast boxes to sunset tea and snacks out on the manicured green lawn, everything is crafted in our clean modular kitchen.
+                    </p>
+                  </div>
+                  <Link to="/dining" className="btn-stone-outline align-self-start">
+                    Discover Dining <ArrowRight size={14} />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Concierge FAQs */}
-        <FaqSection />
-      </main>
+      {/* 5. Dedicated Page Directory */}
+      <section className="section-pad bg-sand">
+        <div className="container">
+          <div className="row align-items-end mb-4">
+            <div className="col-lg-7">
+              <span className="eyebrow-label">Explore The Estate</span>
+              <h2 className="editorial-heading">
+                Every Aspect of <em>Your Stay.</em>
+              </h2>
+            </div>
+            <div className="col-lg-5 text-lg-end mt-2 mt-lg-0">
+              <Link to="/reserve" className="btn-espresso">
+                Direct Reservation <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
 
-      {/* Ultra Luxury Footer */}
-      <Footer />
+          <div className="row g-4">
+            {gateways.map((item) => (
+              <div key={item.to} className="col-md-6 col-lg-3">
+                <Link to={item.to} className="soneva-card h-100 d-flex flex-column text-decoration-none">
+                  <div className="soneva-media">
+                    <img src={item.image} alt={item.title} loading="lazy" />
+                  </div>
+                  <div className="p-4 d-flex flex-column flex-grow-1 justify-content-between">
+                    <div>
+                      <div className="x-small text-accent fw-medium mb-1">{item.subtitle}</div>
+                      <h3 className="font-serif fs-4 text-ink mb-2">{item.title}</h3>
+                      <p className="x-small text-secondary-stone mb-3">{item.desc}</p>
+                    </div>
+                    <div className="x-small fw-semibold text-ink d-inline-flex align-items-center gap-1">
+                      Open Page <ArrowRight size={13} />
+                    </div>
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      {/* Floating Speed Dial Concierge Widget */}
-      <ConciergeWidget onOpenAiChat={() => setIsAiChatOpen(true)} />
+      {/* 6. Guest Impressions + Direct Concierge & Owner WhatsApp Band */}
+      <section className="section-pad bg-linen">
+        <div className="container">
+          <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <span className="eyebrow-label mb-0">Guest Impressions</span>
+            <span className="x-small text-muted-stone d-inline-flex align-items-center gap-1">
+              <Star size={13} fill="#8C6D46" color="#8C6D46" /> 4.9 / 5 Verified Rating
+            </span>
+          </div>
 
-      {/* AI Concierge Chatbot Dialog */}
-      <AiConciergeModal isOpen={isAiChatOpen} onClose={() => setIsAiChatOpen(false)} />
+          <div className="row g-4 pb-5 mb-5 border-bottom" style={{ borderColor: "var(--line)" }}>
+            {reviews.map((rev) => (
+              <div className="col-md-4" key={rev.guest}>
+                <p className="font-serif fs-5 text-ink mb-2">&ldquo;{rev.quote}&rdquo;</p>
+                <div className="x-small text-muted-stone">
+                  <strong className="text-ink">{rev.guest}</strong> · {rev.city}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-4 p-md-5 rounded border bg-paper d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4" style={{ borderColor: "var(--line)" }}>
+            <div>
+              <span className="eyebrow-label mb-1">Personal Assistance</span>
+              <h3 className="font-serif fs-2 text-ink mb-1">
+                Planning Your Ramnagar Retreat?
+              </h3>
+              <p className="small text-secondary-stone mb-0">
+                Reserve online to generate your digital folio and send booking details straight to the owner&apos;s WhatsApp, or chat with our AI Concierge.
+              </p>
+            </div>
+            <div className="d-flex flex-wrap gap-2 flex-shrink-0">
+              <Link to="/concierge" className="btn-stone-outline">
+                <Sparkles size={14} /> AI Concierge
+              </Link>
+              <a
+                href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I would like to plan a stay.")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-whatsapp-subtle"
+              >
+                <MessageCircle size={14} /> Owner WhatsApp
+              </a>
+              <Link to="/reserve" className="btn-espresso">
+                Reserve Stay <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {selectedSuite && (
+        <SuiteModal
+          suite={selectedSuite}
+          onClose={() => setSelectedSuite(null)}
+          onSelectSuite={(r) => handleReserveRoom(r.id)}
+        />
+      )}
     </div>
   );
 }

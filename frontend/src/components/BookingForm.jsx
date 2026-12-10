@@ -1,60 +1,70 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { createBooking } from "../services/api";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import {
+  createBooking,
+  validateReservationInput,
+  getSavedBookings,
+  resolveRoomImage,
+  buildOwnerWhatsappUrl,
+  buildCustomerWhatsappUrl,
+  buildCustomerMailtoUrl,
+  dispatchBookingPdf,
+} from "../services/hotelService";
+import { generateBookingPdf } from "../utils/bookingPdf";
 import { useCurrency } from "../context/CurrencyContext";
 import BookingVoucherModal from "./BookingVoucherModal";
+import TurnstileWidget from "./TurnstileWidget";
 import {
   ArrowRight,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   MessageSquare,
-  PhoneCall,
   ShieldCheck,
   Calendar,
-  Users,
   CreditCard,
   Printer,
+  Users,
+  FileDown,
   Mail,
-  Lock,
+  Share2,
+  Loader2,
 } from "lucide-react";
-
-const initialForm = {
-  guest_name: "",
-  email: "",
-  phone: "",
-  room_type: "",
-  check_in: "",
-  check_out: "",
-  guests: 2,
-  message: "",
-};
 
 const getTodayStr = () => new Date().toISOString().slice(0, 10);
 const getTomorrowStr = () => new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 
-export default function BookingForm({ rooms, prefillData }) {
+export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
   const { formatPrice } = useCurrency();
   const [form, setForm] = useState(() => ({
-    ...initialForm,
+    guest_name: "",
+    email: "",
+    phone: "",
+    room_type: rooms?.[0]?.id ? String(rooms[0].id) : "",
     check_in: getTodayStr(),
     check_out: getTomorrowStr(),
+    guests: 2,
+    message: "",
+    website: "", // Honeypot trap field
   }));
-  const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [created, setCreated] = useState(null);
-  const [showVoucher, setShowVoucher] = useState(false);
+  const [pdfArtifact, setPdfArtifact] = useState(null);
+  const [deliveryStatus, setDeliveryStatus] = useState(null);
+  const [ownerWaUrl, setOwnerWaUrl] = useState("");
+  const [savedBookings, setSavedBookings] = useState(() => getSavedBookings());
+  const [voucherBooking, setVoucherBooking] = useState(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
 
-  // Guarantee options
-  const [paymentOption, setPaymentOption] = useState("hotel"); // "hotel" | "card_deposit"
-
-  // Concierge add-ons
+  const [paymentOption, setPaymentOption] = useState("hotel");
   const [safariRequested, setSafariRequested] = useState(false);
   const [transferRequested, setTransferRequested] = useState(false);
   const [celebrationRequested, setCelebrationRequested] = useState(false);
 
+  const lastSubmittedRef = useRef("");
   const today = getTodayStr();
+  const turnstileEnabled = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim());
 
-  // Sync prefillData when passed from Hero quick bar, package card, or modal
   useEffect(() => {
     if (prefillData) {
       setForm((prev) => ({
@@ -72,435 +82,605 @@ export default function BookingForm({ rooms, prefillData }) {
   const update = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setError("");
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
-  // Find currently selected room object
-  const currentRoom = useMemo(() => {
-    return rooms.find((r) => String(r.id) === String(form.room_type));
-  }, [rooms, form.room_type]);
+  const currentRoom = useMemo(
+    () => rooms.find((r) => String(r.id) === String(form.room_type)) || rooms[0],
+    [rooms, form.room_type]
+  );
 
-  // Calculate nights and estimated total
   const calculation = useMemo(() => {
     if (!form.check_in || !form.check_out || !currentRoom) return null;
     const start = new Date(form.check_in);
     const end = new Date(form.check_out);
-    const diffTime = end.getTime() - start.getTime();
-    const nights = Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)));
+    const nights = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000));
     if (isNaN(nights) || nights <= 0) return null;
     const nightly = Number(currentRoom.price_per_night) || 0;
     const total = nightly * nights;
-    const deposit = Math.round(total * 0.1);
-    return { nights, nightly, total, deposit };
+    return { nights, nightly, total, deposit: Math.round(total * 0.1) };
   }, [form.check_in, form.check_out, currentRoom]);
+
+  async function handleSharePdfToCustomer() {
+    if (!created || !pdfArtifact) return;
+    if (navigator.canShare && navigator.canShare({ files: [pdfArtifact.file] })) {
+      try {
+        await navigator.share({
+          title: `Mulberry Hotel Reservation ${created.reference}`,
+          text: `Reservation PDF (${created.status}) for ${created.guest_name}`,
+          files: [pdfArtifact.file],
+        });
+        return;
+      } catch {
+        // Fallback smoothly to WhatsApp link
+      }
+    }
+    window.open(
+      buildCustomerWhatsappUrl(created, formatPrice(created.estimated_total)),
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
 
   async function submit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
+
     setError("");
-    setCreated(null);
 
-    if (!form.room_type) {
-      return setError("Please select a sanctuary suite or villa.");
+    // Honeypot check
+    if (form.website.trim()) {
+      return setError("Automated submission rejected.");
     }
 
-    setBusy(true);
+    if (turnstileEnabled && !turnstileToken) {
+      return setError("Please complete the human verification challenge before submitting.");
+    }
 
-    // Build comprehensive concierge notes
-    let notes = form.message || "";
     const extras = [];
-    if (safariRequested) extras.push("Jim Corbett Tiger Safari permit coordination");
-    if (transferRequested) extras.push("Private airport / helipad chauffeur transfer");
-    if (celebrationRequested) extras.push("Special celebration / anniversary arrangement");
-    if (paymentOption === "card_deposit") extras.push("Guarantee Mode: 10% Instant Token Deposit Requested");
-    else extras.push("Guarantee Mode: Pay at Hotel upon Arrival");
+    if (safariRequested) extras.push("Jim Corbett Safari permit coordination");
+    if (transferRequested) extras.push("Private airport / station chauffeur");
+    if (celebrationRequested) extras.push("Celebration arrangement");
 
-    if (extras.length > 0) {
-      notes += `\n[VIP Concierge Add-ons: ${extras.join("; ")}]`;
+    const paymentLabel =
+      paymentOption === "card_deposit" ? "10% Priority Guarantee Requested" : "Pay on Arrival";
+
+    const candidatePayload = {
+      guest_name: form.guest_name,
+      email: form.email,
+      phone: form.phone,
+      room_type: Number(form.room_type),
+      check_in: form.check_in,
+      check_out: form.check_out,
+      guests: Number(form.guests),
+      payment_mode: paymentLabel,
+      extras,
+      notes: (form.message || "").trim(),
+      message: [(form.message || "").trim(), `[${[...extras, paymentLabel].join("; ")}]`]
+        .filter(Boolean)
+        .join("\n"),
+    };
+
+    const validationErrors = validateReservationInput(candidatePayload);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      return setError(Object.values(validationErrors)[0]);
     }
+
+    // Duplicate submission prevention
+    const signature = [
+      form.guest_name.trim().toLowerCase(),
+      form.email.trim().toLowerCase(),
+      form.phone.replace(/\D/g, ""),
+      form.room_type,
+      form.check_in,
+      form.check_out,
+      form.guests,
+      extras.join(","),
+    ].join("|");
+
+    if (lastSubmittedRef.current === signature && created) {
+      return setError(
+        `Reservation ${created.reference} for these exact details was already submitted. Modify your dates or suite if creating a new booking.`
+      );
+    }
+
+    setIsSubmitting(true);
+    setCreated(null);
+    setPdfArtifact(null);
+    setDeliveryStatus(null);
+    setOwnerWaUrl("");
 
     try {
-      const payload = {
-        guest_name: form.guest_name,
-        email: form.email,
-        phone: form.phone,
-        room_type: Number(form.room_type),
-        check_in: form.check_in,
-        check_out: form.check_out,
-        guests: Number(form.guests),
-        message: notes.trim(),
-      };
+      const result = createBooking(candidatePayload);
+      const formattedTotal = formatPrice(result.estimated_total);
+      const pdf = generateBookingPdf(result, formattedTotal);
+      pdf.download();
 
-      const result = await createBooking(payload);
+      const waUrl = buildOwnerWhatsappUrl(result, formattedTotal);
+      lastSubmittedRef.current = signature;
       setCreated(result);
+      setPdfArtifact(pdf);
+      setOwnerWaUrl(waUrl);
+      setSavedBookings(getSavedBookings());
+      setDeliveryStatus({ state: "sending" });
 
-      // WhatsApp luxury concierge text
-      const number = (import.meta.env.VITE_HOTEL_WHATSAPP || "919548814363").replace(/\D/g, "");
-      const whatsappMsg = [
-        `*NEW VIP RESERVATION ENQUIRY · MULBERRY HOTEL*`,
-        `Reservation ID: #${result.id}`,
-        `Guest Name: ${form.guest_name}`,
-        `Sanctuary: ${result.room_type_name}`,
-        `Check-in: ${form.check_in}`,
-        `Check-out: ${form.check_out}`,
-        `Guests: ${form.guests} Guests`,
-        `Contact Phone: ${form.phone}`,
-        `Guarantee Mode: ${paymentOption === "card_deposit" ? "Instant Card Deposit" : "Pay at Hotel"}`,
-        extras.length > 0 ? `Requested Privileges: ${extras.join(", ")}` : null,
-        `Please confirm availability, VIP arrival arrangements, and final folio.`,
-      ].filter(Boolean).join("\n");
+      // Open Owner WhatsApp immediately inside submit interaction
+      window.open(waUrl, "_blank", "noopener,noreferrer");
 
-      if (number && !number.includes("XXXXXXXX")) {
-        // Option to open WhatsApp in background
-        const url = `https://wa.me/${number}?text=${encodeURIComponent(whatsappMsg)}`;
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
+      const dispatchRes = await dispatchBookingPdf({
+        booking: { ...result, honeypot: form.website },
+        pdfBase64: pdf.base64,
+        filename: pdf.filename,
+        formattedTotal,
+        turnstileToken,
+        submissionKey: result.reference,
+      });
+
+      setDeliveryStatus({
+        state: "done",
+        emailSent: Boolean(dispatchRes?.email?.sent),
+        emailProvider: dispatchRes?.email?.provider || "",
+        pdfAttached: Boolean(dispatchRes?.email?.pdfAttached),
+        emailNote: dispatchRes?.email?.note || "",
+        emailReason: dispatchRes?.email?.reason || "",
+        whatsappSent: Boolean(dispatchRes?.whatsapp?.sent),
+      });
     } catch (err) {
-      setError(err.message || "An error occurred while submitting your enquiry.");
+      setError(err.message || "Unable to complete your reservation.");
     } finally {
-      setBusy(false);
+      setIsSubmitting(false);
     }
   }
 
-  // Google calendar generator
   const getGoogleCalendarUrl = (bookingData) => {
     if (!bookingData) return "#";
     const start = bookingData.check_in.replace(/-/g, "");
     const end = bookingData.check_out.replace(/-/g, "");
-    const title = encodeURIComponent(`Stay at Mulberry Hotel & Reserve (${bookingData.room_type_name})`);
-    const details = encodeURIComponent(`Reservation #${bookingData.id}\nGuest: ${bookingData.guest_name}\nRoom: ${bookingData.room_type_name}\nConcierge: +91 95488 14363`);
-    const location = encodeURIComponent("Bailpokhra, Ramnagar, Nainital District, Uttarakhand, 244715, India");
+    const title = encodeURIComponent(`Stay at Mulberry Hotel (${bookingData.room_type_name})`);
+    const details = encodeURIComponent(
+      `Reference: ${bookingData.reference || `#${bookingData.id}`}\nStatus: ${bookingData.status || "Pending Confirmation"}\nGuest: ${bookingData.guest_name}\nSuite: ${bookingData.room_type_name}`
+    );
+    const location = encodeURIComponent("Bailpokhra, Ramnagar, Uttarakhand 244715, India");
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}&location=${location}`;
   };
 
   return (
-    <div className="luxury-reservation-card shadow-luxury" id="reservation">
-      <div className="reservation-header text-center mb-4">
-        <div className="section-label-luxury justify-content-center">
-          <span className="label-line"></span>
-          VIP CONCIERGE DESK & RESERVATIONS
-          <span className="label-line"></span>
+    <div>
+      {!hideTitle && (
+        <div className="mb-4">
+          <span className="eyebrow-label">Direct Reservations</span>
+          <h2 className="editorial-heading">
+            Reserve Your Stay &amp; <em>Generate Booking PDF.</em>
+          </h2>
         </div>
-        <h2 className="section-headline-serif text-white">
-          Begin Your Escape.<br />
-          <em>Multi-Channel Reservation.</em>
-        </h2>
-        <p className="text-muted-luxury small max-w-600 mx-auto mt-2">
-          Reserve your sanctuary suite with immediate email confirmation, digital stay voucher, and zero advance payment required.
-        </p>
-      </div>
+      )}
 
-      <form onSubmit={submit} className="luxury-form">
-        <div className="row g-3">
-          {/* Guest Name */}
-          <div className="col-md-6">
-            <label className="luxury-label">
-              FULL NAME <span className="gold-text">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              className="luxury-input"
-              placeholder="e.g. Maharani Gayatri / Mr. Vikram Singhania"
-              value={form.guest_name}
-              onChange={(e) => update("guest_name", e.target.value)}
-            />
-          </div>
+      <div className="reservation-card">
+        <div className="row g-0">
+          <div className="col-lg-4 reservation-preview-col p-4 p-md-5 d-flex flex-column justify-content-between">
+            <div>
+              <div className="x-small text-muted-stone text-uppercase tracking-wide mb-3">
+                Selected Suite
+              </div>
 
-          {/* Phone */}
-          <div className="col-md-6">
-            <label className="luxury-label">
-              CONTACT NUMBER <span className="gold-text">*</span>
-            </label>
-            <input
-              type="tel"
-              required
-              className="luxury-input"
-              placeholder="+91 98765 43210"
-              pattern="[+0-9() -]{8,20}"
-              value={form.phone}
-              onChange={(e) => update("phone", e.target.value)}
-            />
-          </div>
-
-          {/* Email */}
-          <div className="col-md-6">
-            <label className="luxury-label">
-              EMAIL ADDRESS (FOR INSTANT CONFIRMATION & VOUCHER) <span className="gold-text">*</span>
-            </label>
-            <input
-              type="email"
-              required
-              className="luxury-input"
-              placeholder="guest@luxury.com"
-              value={form.email}
-              onChange={(e) => update("email", e.target.value)}
-            />
-          </div>
-
-          {/* Suite Selection */}
-          <div className="col-md-6">
-            <label className="luxury-label">
-              SELECT SUITE / VILLA <span className="gold-text">*</span>
-            </label>
-            <select
-              required
-              className="luxury-select"
-              value={form.room_type}
-              onChange={(e) => update("room_type", e.target.value)}
-            >
-              <option value="">Choose your sanctuary</option>
-              {rooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name} · {formatPrice(r.price_per_night)}/night (Max {r.max_guests} guests)
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Check-In */}
-          <div className="col-md-4">
-            <label className="luxury-label">
-              CHECK-IN DATE <span className="gold-text">*</span>
-            </label>
-            <input
-              type="date"
-              required
-              min={today}
-              className="luxury-input"
-              value={form.check_in}
-              onChange={(e) => update("check_in", e.target.value)}
-            />
-          </div>
-
-          {/* Check-Out */}
-          <div className="col-md-4">
-            <label className="luxury-label">
-              CHECK-OUT DATE <span className="gold-text">*</span>
-            </label>
-            <input
-              type="date"
-              required
-              min={form.check_in || today}
-              className="luxury-input"
-              value={form.check_out}
-              onChange={(e) => update("check_out", e.target.value)}
-            />
-          </div>
-
-          {/* Guests */}
-          <div className="col-md-4">
-            <label className="luxury-label">NUMBER OF GUESTS</label>
-            <select
-              className="luxury-select"
-              value={form.guests}
-              onChange={(e) => update("guests", e.target.value)}
-            >
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                <option key={n} value={n}>
-                  {n} {n === 1 ? "Guest" : "Guests"}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Payment & Guarantee Option */}
-          <div className="col-12 mt-3">
-            <label className="luxury-label mb-2">RESERVATION GUARANTEE METHOD</label>
-            <div className="row g-2">
-              <div className="col-md-6">
-                <label className={`guarantee-card-option ${paymentOption === "hotel" ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="paymentOption"
-                    value="hotel"
-                    checked={paymentOption === "hotel"}
-                    onChange={() => setPaymentOption("hotel")}
-                  />
-                  <div>
-                    <strong className="d-block text-white font-serif">Reserve Now · Pay on Arrival</strong>
-                    <span className="x-small text-muted-luxury">Zero deposit required today. Settle via Card/Cash/UPI upon check-in.</span>
+              {currentRoom && (
+                <>
+                  <div className="rounded overflow-hidden mb-3 border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
+                    <img
+                      src={resolveRoomImage(currentRoom)}
+                      alt={currentRoom.name}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
                   </div>
-                </label>
-              </div>
-
-              <div className="col-md-6">
-                <label className={`guarantee-card-option ${paymentOption === "card_deposit" ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="paymentOption"
-                    value="card_deposit"
-                    checked={paymentOption === "card_deposit"}
-                    onChange={() => setPaymentOption("card_deposit")}
-                  />
-                  <div>
-                    <strong className="d-block text-white font-serif d-flex align-items-center gap-1">
-                      <CreditCard size={14} className="gold-text" /> Instant Guarantee Token (10%)
-                    </strong>
-                    <span className="x-small text-muted-luxury">Priority VIP room lock with instant digital payment authorization receipt.</span>
+                  <h4 className="font-serif fs-3 text-ink mb-1">{currentRoom.name}</h4>
+                  <div className="x-small text-muted-stone d-flex align-items-center gap-3 mb-4">
+                    <span className="d-inline-flex align-items-center gap-1">
+                      <Users size={13} className="text-accent" /> Max {currentRoom.max_guests} Guests
+                    </span>
+                    <span>{currentRoom.size}</span>
                   </div>
-                </label>
-              </div>
+                </>
+              )}
+
+              {calculation && (
+                <div className="p-3 rounded border mb-4" style={{ background: "var(--bg-paper)", borderColor: "var(--line)" }}>
+                  <div className="d-flex justify-content-between small text-secondary-stone mb-1">
+                    <span>
+                      {formatPrice(calculation.nightly)} × {calculation.nights}{" "}
+                      {calculation.nights === 1 ? "night" : "nights"}
+                    </span>
+                    <span>{formatPrice(calculation.total)}</span>
+                  </div>
+                  <div className="d-flex justify-content-between align-items-baseline pt-2 mt-2 border-top" style={{ borderColor: "var(--line)" }}>
+                    <span className="x-small text-uppercase tracking-wide text-muted-stone">Estimated Total</span>
+                    <strong className="font-serif fs-4 text-ink">{formatPrice(calculation.total)}</strong>
+                  </div>
+                  <div className="x-small text-muted-stone mt-1">
+                    Initial Status: <strong className="text-accent">Pending Confirmation</strong>
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
 
-          {/* VIP Concierge Add-ons */}
-          <div className="col-12 mt-3">
-            <label className="luxury-label mb-2">COMPLIMENTARY CONCIERGE ASSISTANCE (OPTIONAL)</label>
-            <div className="row g-2">
-              <div className="col-md-4">
-                <label className="concierge-checkbox-wrap">
-                  <input
-                    type="checkbox"
-                    checked={safariRequested}
-                    onChange={(e) => setSafariRequested(e.target.checked)}
-                  />
-                  <span>Jim Corbett Tiger Safari</span>
-                </label>
-              </div>
-              <div className="col-md-4">
-                <label className="concierge-checkbox-wrap">
-                  <input
-                    type="checkbox"
-                    checked={transferRequested}
-                    onChange={(e) => setTransferRequested(e.target.checked)}
-                  />
-                  <span>Airport / Helipad Chauffeur</span>
-                </label>
-              </div>
-              <div className="col-md-4">
-                <label className="concierge-checkbox-wrap">
-                  <input
-                    type="checkbox"
-                    checked={celebrationRequested}
-                    onChange={(e) => setCelebrationRequested(e.target.checked)}
-                  />
-                  <span>Anniversary / Celebration Décor</span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          {/* Special Requests */}
-          <div className="col-12">
-            <label className="luxury-label">BESPOKE PREFERENCES & DIETARY REQUESTS</label>
-            <textarea
-              rows="3"
-              className="luxury-textarea"
-              placeholder="e.g. Quiet ground-floor suite, gluten-free dining preferences, arrival by helicopter..."
-              value={form.message}
-              onChange={(e) => update("message", e.target.value)}
-            ></textarea>
-          </div>
-        </div>
-
-        {/* Live Stay Folio Estimator */}
-        {calculation && (
-          <div className="live-folio-estimator mt-4">
-            <div className="d-flex justify-content-between align-items-center mb-1">
-              <span className="text-muted-luxury small">
-                {currentRoom.name} · {calculation.nights} {calculation.nights === 1 ? "Night" : "Nights"}
-              </span>
-              <span className="gold-text font-serif fs-5">
-                Est. Total: {formatPrice(calculation.total)}*
-              </span>
-            </div>
-            {paymentOption === "card_deposit" && (
-              <div className="gold-text small mt-1">
-                Deposit Due Today (10%): {formatPrice(calculation.deposit)} · Balance Payable on Arrival
-              </div>
-            )}
-            <div className="text-muted-luxury x-small mt-1">
-              *Taxes and government fees applicable at checkout. Zero cancellation fee up to 7 days prior.
-            </div>
-          </div>
-        )}
-
-        {/* Error Alert */}
-        {error && (
-          <div className="alert luxury-alert-danger mt-3 d-flex align-items-center gap-2" role="alert">
-            <AlertCircle size={18} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Success Alert with Multi-Channel Integrations */}
-        {created && (
-          <div className="alert luxury-alert-success mt-4" role="alert">
-            <div className="d-flex align-items-start gap-3">
-              <CheckCircle2 size={24} className="gold-text flex-shrink-0 mt-1" />
-              <div className="w-100">
-                <h5 className="font-serif text-white mb-1">
-                  Enquiry #{created.id} Confirmed With Pleasure!
-                </h5>
-                <p className="small mb-3 text-muted-luxury">
-                  Your reservation request for <strong>{created.room_type_name}</strong> is recorded. An official confirmation email has been dispatched to <strong>{created.email}</strong> and hotel management has been alerted.
-                </p>
-
-                {/* Multi-Channel Action Buttons */}
-                <div className="d-flex flex-wrap gap-2 pt-2 border-top border-secondary border-opacity-25">
-                  {/* Digital Voucher */}
-                  <button
-                    type="button"
-                    className="btn btn-luxury-gold btn-sm d-inline-flex align-items-center gap-1"
-                    onClick={() => setShowVoucher(true)}
-                  >
-                    <Printer size={14} /> View & Print Stay Voucher
-                  </button>
-
-                  {/* Add to Google Calendar */}
-                  <a
-                    href={getGoogleCalendarUrl(created)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-luxury-outline-light btn-sm d-inline-flex align-items-center gap-1"
-                  >
-                    <Calendar size={14} /> Add to Calendar
-                  </a>
-
-                  {/* WhatsApp VIP Concierge */}
-                  <a
-                    href={`https://wa.me/${(import.meta.env.VITE_HOTEL_WHATSAPP || "919548814363").replace(/\D/g, "")}?text=${encodeURIComponent(`Hello Mulberry Hotel Concierge, I submitted Enquiry #${created.id} for ${created.room_type_name}. Please confirm availability.`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-outline-whatsapp btn-sm d-inline-flex align-items-center gap-1"
-                  >
-                    <MessageSquare size={14} /> WhatsApp Concierge
-                  </a>
+            {savedBookings.length > 0 && (
+              <div className="pt-3 border-top" style={{ borderColor: "var(--line)" }}>
+                <div className="x-small text-uppercase tracking-wide text-muted-stone mb-2">
+                  Saved Device Folios
+                </div>
+                <div className="d-flex flex-column gap-2">
+                  {savedBookings.slice(0, 3).map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      className="btn-stone-outline py-2 px-3 justify-content-between w-100"
+                      style={{ fontSize: "0.72rem" }}
+                      onClick={() => setVoucherBooking(b)}
+                    >
+                      <span>{b.reference || `#${b.id}`} · {b.room_type_name}</span>
+                      <Printer size={13} />
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
+            )}
           </div>
-        )}
 
-        {/* Submit Button */}
-        <div className="mt-4 pt-2">
-          <button
-            type="submit"
-            className="btn btn-luxury-gold btn-lg w-100 py-3"
-            disabled={busy || rooms.length === 0}
-          >
-            {busy ? "Confirming Folio..." : "Confirm VIP Sanctuary Reservation"}
-            <ArrowRight size={18} className="ms-2" />
-          </button>
+          <div className="col-lg-8 p-4 p-md-5">
+            <form onSubmit={submit} noValidate>
+              {/* Hidden Honeypot Anti-Bot Field */}
+              <div className="visually-hidden" aria-hidden="true">
+                <label htmlFor="website-trap">Website</label>
+                <input
+                  id="website-trap"
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.website}
+                  onChange={(e) => update("website", e.target.value)}
+                />
+              </div>
+
+              <div className="row g-3">
+                <div className="col-md-6">
+                  <label className="clean-label">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    className={`clean-input ${fieldErrors.guest_name ? "border-danger" : ""}`}
+                    placeholder="e.g. Vikram Singhania"
+                    value={form.guest_name}
+                    onChange={(e) => update("guest_name", e.target.value)}
+                  />
+                  {fieldErrors.guest_name && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.guest_name}</div>
+                  )}
+                </div>
+
+                <div className="col-md-6">
+                  <label className="clean-label">Contact Number / WhatsApp *</label>
+                  <input
+                    type="tel"
+                    required
+                    className={`clean-input ${fieldErrors.phone ? "border-danger" : ""}`}
+                    placeholder="+91 98765 43210"
+                    value={form.phone}
+                    onChange={(e) => update("phone", e.target.value)}
+                  />
+                  {fieldErrors.phone && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.phone}</div>
+                  )}
+                </div>
+
+                <div className="col-md-6">
+                  <label className="clean-label">Customer Email (For PDF Attachment) *</label>
+                  <input
+                    type="email"
+                    required
+                    className={`clean-input ${fieldErrors.email ? "border-danger" : ""}`}
+                    placeholder="guest@example.com"
+                    value={form.email}
+                    onChange={(e) => update("email", e.target.value)}
+                  />
+                  {fieldErrors.email && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.email}</div>
+                  )}
+                </div>
+
+                <div className="col-md-6">
+                  <label className="clean-label">Suite / Villa *</label>
+                  <select
+                    required
+                    className={`clean-select ${fieldErrors.room_type ? "border-danger" : ""}`}
+                    value={form.room_type}
+                    onChange={(e) => update("room_type", e.target.value)}
+                  >
+                    <option value="">Choose suite</option>
+                    {rooms.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} · {formatPrice(r.price_per_night)}/n
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.room_type && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.room_type}</div>
+                  )}
+                </div>
+
+                <div className="col-md-4">
+                  <label className="clean-label">Check-In *</label>
+                  <input
+                    type="date"
+                    required
+                    min={today}
+                    className={`clean-input ${fieldErrors.check_in ? "border-danger" : ""}`}
+                    value={form.check_in}
+                    onChange={(e) => update("check_in", e.target.value)}
+                  />
+                  {fieldErrors.check_in && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.check_in}</div>
+                  )}
+                </div>
+
+                <div className="col-md-4">
+                  <label className="clean-label">Check-Out *</label>
+                  <input
+                    type="date"
+                    required
+                    min={form.check_in || today}
+                    className={`clean-input ${fieldErrors.check_out ? "border-danger" : ""}`}
+                    value={form.check_out}
+                    onChange={(e) => update("check_out", e.target.value)}
+                  />
+                  {fieldErrors.check_out && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.check_out}</div>
+                  )}
+                </div>
+
+                <div className="col-md-4">
+                  <label className="clean-label">Guests</label>
+                  <select
+                    className={`clean-select ${fieldErrors.guests ? "border-danger" : ""}`}
+                    value={form.guests}
+                    onChange={(e) => update("guests", e.target.value)}
+                  >
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n} value={n}>
+                        {n} {n === 1 ? "Guest" : "Guests"}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.guests && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.guests}</div>
+                  )}
+                </div>
+
+                <div className="col-12 mt-2">
+                  <label className="clean-label">Payment Preference</label>
+                  <div className="row g-2">
+                    <div className="col-md-6">
+                      <label className={`choice-box ${paymentOption === "hotel" ? "selected" : ""}`}>
+                        <input
+                          type="radio"
+                          name="paymentOption"
+                          value="hotel"
+                          checked={paymentOption === "hotel"}
+                          onChange={() => setPaymentOption("hotel")}
+                        />
+                        <div>
+                          <div className="small fw-medium text-ink">Pay on Arrival</div>
+                          <div className="x-small text-muted-stone">No advance charge today.</div>
+                        </div>
+                      </label>
+                    </div>
+                    <div className="col-md-6">
+                      <label className={`choice-box ${paymentOption === "card_deposit" ? "selected" : ""}`}>
+                        <input
+                          type="radio"
+                          name="paymentOption"
+                          value="card_deposit"
+                          checked={paymentOption === "card_deposit"}
+                          onChange={() => setPaymentOption("card_deposit")}
+                        />
+                        <div>
+                          <div className="small fw-medium text-ink d-flex align-items-center gap-1">
+                            <CreditCard size={13} className="text-accent" /> 10% Priority Guarantee
+                          </div>
+                          <div className="x-small text-muted-stone">Hold request via owner confirmation.</div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-12">
+                  <label className="clean-label">Selected Services</label>
+                  <div className="row g-2">
+                    <div className="col-md-4">
+                      <label className={`choice-box ${safariRequested ? "selected" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={safariRequested}
+                          onChange={(e) => setSafariRequested(e.target.checked)}
+                        />
+                        <span className="x-small text-ink">Corbett Safari</span>
+                      </label>
+                    </div>
+                    <div className="col-md-4">
+                      <label className={`choice-box ${transferRequested ? "selected" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={transferRequested}
+                          onChange={(e) => setTransferRequested(e.target.checked)}
+                        />
+                        <span className="x-small text-ink">Pickup Transfer</span>
+                      </label>
+                    </div>
+                    <div className="col-md-4">
+                      <label className={`choice-box ${celebrationRequested ? "selected" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={celebrationRequested}
+                          onChange={(e) => setCelebrationRequested(e.target.checked)}
+                        />
+                        <span className="x-small text-ink">Celebration Setup</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-12">
+                  <label className="clean-label">Special Requests &amp; Dietary Notes</label>
+                  <textarea
+                    rows="2"
+                    className={`clean-textarea ${fieldErrors.notes ? "border-danger" : ""}`}
+                    placeholder="Ground-floor preference, safari breakfast box, dietary notes..."
+                    value={form.message}
+                    onChange={(e) => update("message", e.target.value)}
+                  ></textarea>
+                </div>
+
+                {turnstileEnabled && (
+                  <div className="col-12">
+                    <TurnstileWidget onVerify={setTurnstileToken} />
+                  </div>
+                )}
+              </div>
+
+              {error && (
+                <div className="mt-3 p-3 rounded d-flex align-items-center gap-2 small bg-danger-subtle text-danger border border-danger-subtle" role="alert">
+                  <AlertCircle size={16} className="flex-shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {created && (
+                <div className="mt-4 p-4 rounded border" style={{ background: "var(--accent-soft)", borderColor: "var(--accent)" }} role="status">
+                  <div className="d-flex align-items-start gap-3">
+                    <CheckCircle2 size={20} className="text-accent flex-shrink-0 mt-1" />
+                    <div className="w-100">
+                      <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-1">
+                        <h5 className="font-serif text-ink mb-0">
+                          Reservation {created.reference || `#${created.id}`} Created
+                        </h5>
+                        <span className="x-small fw-semibold text-uppercase tracking-wide text-accent">
+                          {created.status}
+                        </span>
+                      </div>
+
+                      <p className="x-small text-secondary-stone mb-2">
+                        Your branded reservation PDF (<strong>{pdfArtifact?.filename}</strong>) has been generated for{" "}
+                        <strong>{created.room_type_name}</strong> ({created.nights}{" "}
+                        {created.nights === 1 ? "night" : "nights"}).
+                      </p>
+
+                      {deliveryStatus?.state === "sending" && (
+                        <p className="x-small text-accent d-flex align-items-center gap-2 mb-3">
+                          <Loader2 size={13} className="spin" /> Delivering reservation PDF to {created.email}...
+                        </p>
+                      )}
+
+                      {deliveryStatus?.state === "done" && (
+                        <p className="x-small text-secondary-stone mb-3">
+                          {deliveryStatus.emailSent
+                            ? deliveryStatus.emailNote || `Reservation PDF emailed to ${created.email}. `
+                            : `Automated email delivery is not configured yet—use "Download Reservation PDF" or "Customer Email" below. `}
+                          {deliveryStatus.whatsappSent
+                            ? `WhatsApp PDF sent to ${created.phone}.`
+                            : `WhatsApp summary opened for the owner desk.`}
+                        </p>
+                      )}
+
+                      <div className="d-flex flex-wrap gap-2">
+                        {pdfArtifact && (
+                          <button
+                            type="button"
+                            className="btn-espresso py-2 px-3"
+                            onClick={() => pdfArtifact.download()}
+                          >
+                            <FileDown size={13} /> Download Reservation PDF
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-stone-outline py-2 px-3"
+                          onClick={handleSharePdfToCustomer}
+                        >
+                          <Share2 size={13} /> Share PDF / Customer WhatsApp
+                        </button>
+                        <a
+                          href={buildCustomerMailtoUrl(created, formatPrice(created.estimated_total))}
+                          className="btn-stone-outline py-2 px-3"
+                        >
+                          <Mail size={13} /> Customer Email
+                        </a>
+                        <a
+                          href={ownerWaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-whatsapp-subtle"
+                        >
+                          <MessageSquare size={14} /> Owner WhatsApp
+                        </a>
+                        <button
+                          type="button"
+                          className="btn-stone-outline py-2 px-3"
+                          onClick={() => setVoucherBooking(created)}
+                        >
+                          <Printer size={13} /> Print Voucher
+                        </button>
+                        <a
+                          href={getGoogleCalendarUrl(created)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-stone-outline py-2 px-3"
+                        >
+                          <Calendar size={13} /> Calendar
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4">
+                <button type="submit" className="btn-espresso w-100 py-3" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 size={15} className="spin" /> Generating PDF &amp; Submitting...
+                    </>
+                  ) : (
+                    <>
+                      Confirm Reservation, Download PDF &amp; Send <ArrowRight size={15} />
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="d-flex flex-wrap justify-content-center gap-4 mt-3 x-small text-muted-stone">
+                <span className="d-inline-flex align-items-center gap-1">
+                  <FileDown size={13} className="text-accent" /> Branded A4 PDF
+                </span>
+                <span className="d-inline-flex align-items-center gap-1">
+                  <Mail size={13} className="text-accent" /> Email &amp; WhatsApp Ready
+                </span>
+                <span className="d-inline-flex align-items-center gap-1">
+                  <ShieldCheck size={13} className="text-accent" /> Pending Confirmation Hold
+                </span>
+              </div>
+            </form>
+          </div>
         </div>
+      </div>
 
-        <div className="d-flex justify-content-center align-items-center gap-4 mt-3 text-muted-luxury small">
-          <span className="d-flex align-items-center gap-1">
-            <Mail size={14} className="gold-text" /> Instant Email Confirmation
-          </span>
-          <span>·</span>
-          <span className="d-flex align-items-center gap-1">
-            <Printer size={14} className="gold-text" /> Printable Voucher
-          </span>
-          <span>·</span>
-          <span className="d-flex align-items-center gap-1">
-            <Calendar size={14} className="gold-text" /> Calendar Integration
-          </span>
-        </div>
-      </form>
-
-      {/* Voucher Modal */}
-      {showVoucher && created && (
-        <BookingVoucherModal booking={created} onClose={() => setShowVoucher(false)} />
+      {voucherBooking && (
+        <BookingVoucherModal booking={voucherBooking} onClose={() => setVoucherBooking(null)} />
       )}
     </div>
   );

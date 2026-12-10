@@ -1,97 +1,90 @@
-import React from "react";
-import { Check, X, Sparkles, Users, Maximize2, ShieldCheck, ArrowRight } from "lucide-react";
+import React, { useEffect } from "react";
+import { Check, X, Users, Maximize2, ShieldCheck, ArrowRight } from "lucide-react";
 import { useCurrency } from "../context/CurrencyContext";
+import { resolveRoomImage } from "../services/hotelService";
 
 export default function SuiteModal({ suite, onClose, onSelectSuite }) {
-  if (!suite) return null;
   const { formatPrice } = useCurrency();
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  if (!suite) return null;
+
   return (
-    <div className="luxury-modal-backdrop" onClick={onClose}>
-      <div 
-        className="luxury-modal-content"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <button 
-          className="luxury-modal-close" 
-          onClick={onClose}
-          aria-label="Close dialog"
-        >
-          <X size={20} />
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close dialog">
+          <X size={17} />
         </button>
 
         <div className="row g-0">
           <div className="col-lg-6">
-            <div className="luxury-modal-image-wrap">
-              <img 
-                src={suite.image_url || "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1000&auto=format&fit=crop&q=80"} 
-                alt={suite.name} 
-                className="luxury-modal-img"
+            <div className="position-relative h-100" style={{ minHeight: "320px" }}>
+              <img
+                src={resolveRoomImage(suite)}
+                alt={suite.name}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
-              <div className="luxury-modal-img-overlay">
-                <span className="gold-badge">SANCTUARY SUITE</span>
-                <span className="price-tag">{formatPrice(suite.price_per_night)} <small>/ night</small></span>
+              <div
+                className="position-absolute bottom-0 start-0 end-0 p-4 d-flex justify-content-between align-items-end text-white"
+                style={{ background: "linear-gradient(180deg, transparent 0%, rgba(24, 22, 19, 0.86) 100%)" }}
+              >
+                <span className="x-small text-uppercase tracking-wide">{suite.category}</span>
+                <span className="font-serif fs-3">
+                  {formatPrice(suite.price_per_night)}{" "}
+                  <small className="fs-6 opacity-75">/ night</small>
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="col-lg-6">
-            <div className="luxury-modal-body">
-              <div className="eyebrow-luxury">MULBERRY PRIVATE RESERVE</div>
-              <h2 className="luxury-modal-title">{suite.name}</h2>
-              <p className="luxury-modal-desc">{suite.description}</p>
+          <div className="col-lg-6 p-4 p-md-5">
+            <span className="eyebrow-label">Mulberry Private Reserve</span>
+            <h2 className="font-serif fs-1 text-ink mb-2">{suite.name}</h2>
+            <p className="text-secondary-stone small mb-4">{suite.description}</p>
 
-              <div className="luxury-modal-specs">
-                <div className="spec-item">
-                  <Users size={16} className="gold-text" />
-                  <span>Up to {suite.max_guests} Guests</span>
-                </div>
-                <div className="spec-item">
-                  <Maximize2 size={16} className="gold-text" />
-                  <span>{suite.size || "750+ sq. ft."}</span>
-                </div>
-                <div className="spec-item">
-                  <ShieldCheck size={16} className="gold-text" />
-                  <span>Personal Butler</span>
-                </div>
-              </div>
+            <div className="d-flex flex-wrap gap-3 pb-3 mb-4 border-bottom small text-secondary-stone" style={{ borderColor: "var(--line)" }}>
+              <span className="d-inline-flex align-items-center gap-1">
+                <Users size={14} className="text-accent" /> Up to {suite.max_guests} Guests
+              </span>
+              <span className="d-inline-flex align-items-center gap-1">
+                <Maximize2 size={14} className="text-accent" /> {suite.size}
+              </span>
+              <span className="d-inline-flex align-items-center gap-1">
+                <ShieldCheck size={14} className="text-accent" /> Concierge Desk
+              </span>
+            </div>
 
-              <div className="amenities-title">Included Suite Luxuries</div>
-              <div className="luxury-modal-amenities">
-                {suite.amenities && suite.amenities.map((item, i) => (
-                  <div key={i} className="amenity-pill">
-                    <Check size={14} className="gold-text" />
+            <div className="x-small text-uppercase tracking-wide text-muted-stone mb-2">
+              Included Amenities
+            </div>
+            <div className="row g-2 mb-4">
+              {suite.amenities?.map((item, i) => (
+                <div key={i} className="col-6">
+                  <div className="small text-secondary-stone d-flex align-items-center gap-2">
+                    <Check size={13} className="text-accent flex-shrink-0" />
                     <span>{item}</span>
                   </div>
-                ))}
-              </div>
-
-              <div className="vip-perks-box">
-                <div className="d-flex align-items-center gap-2 mb-2">
-                  <Sparkles size={16} className="gold-text" />
-                  <strong className="gold-text text-uppercase tracking-wider small">VIP Reservation Privileges</strong>
                 </div>
-                <ul className="mb-0 ps-3 small text-muted-luxury">
-                  <li>Complimentary arrival high tea at The Orchard Lounge</li>
-                  <li>Priority Corbett Wildlife Safari permit desk coordination</li>
-                  <li>Complimentary breakfast with organic local mountain produce</li>
-                </ul>
-              </div>
-
-              <div className="luxury-modal-actions">
-                <button 
-                  className="btn btn-luxury-gold w-100"
-                  onClick={() => {
-                    onSelectSuite(suite);
-                    onClose();
-                  }}
-                >
-                  Reserve This Suite <ArrowRight size={16} className="ms-2" />
-                </button>
-              </div>
+              ))}
             </div>
+
+            <button
+              type="button"
+              className="btn-espresso w-100"
+              onClick={() => {
+                onSelectSuite(suite);
+                onClose();
+              }}
+            >
+              Reserve This Suite <ArrowRight size={14} />
+            </button>
           </div>
         </div>
       </div>

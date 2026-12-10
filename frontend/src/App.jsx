@@ -1,6 +1,18 @@
-import React from "react";
-import Home from "./pages/Home";
+import React, { useState, useEffect, Suspense, lazy } from "react";
 import { CurrencyProvider } from "./context/CurrencyContext";
+import { RouterProvider, useRouter } from "./context/RouterContext";
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import ConciergeWidget from "./components/ConciergeWidget";
+import Home from "./pages/Home";
+
+const SuitesPage = lazy(() => import("./pages/SuitesPage"));
+const ExperiencesPage = lazy(() => import("./pages/ExperiencesPage"));
+const DiningPage = lazy(() => import("./pages/DiningPage"));
+const GalleryPage = lazy(() => import("./pages/GalleryPage"));
+const ReservePage = lazy(() => import("./pages/ReservePage"));
+const ConciergePage = lazy(() => import("./pages/ConciergePage"));
+const AiConciergeModal = lazy(() => import("./components/AiConciergeModal"));
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -16,17 +28,15 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: "40px", background: "#0a0d0b", color: "#dfba73", minHeight: "100vh", fontFamily: "serif", textAlign: "center" }}>
-          <h2>Mulberry Hotel & Reserve</h2>
-          <p style={{ color: "#fff" }}>An issue occurred loading the sanctuary experience.</p>
-          <pre style={{ background: "#151b17", padding: "20px", color: "#ff8080", maxWidth: "600px", margin: "20px auto", textAlign: "left" }}>
-            {this.state.error?.toString()}
-          </pre>
-          <button 
-            onClick={() => window.location.reload()} 
-            style={{ background: "#dfba73", color: "#000", border: "none", padding: "12px 24px", cursor: "pointer", fontWeight: "bold" }}
+        <div className="p-5 text-center bg-linen min-vh-100 d-flex flex-column justify-content-center align-items-center">
+          <h2 className="font-serif mb-2">Mulberry Hotel &amp; Reserve</h2>
+          <p className="text-secondary-stone mb-4">An unexpected issue occurred rendering this view.</p>
+          <button
+            type="button"
+            className="btn-espresso"
+            onClick={() => window.location.assign("/")}
           >
-            Reload Sanctuary Experience
+            Return to Home
           </button>
         </div>
       );
@@ -35,11 +45,82 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+function AppShell() {
+  const { pathname } = useRouter();
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
+      setScrollProgress(pct);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
+
+  const renderPage = () => {
+    switch (pathname) {
+      case "/suites":
+        return <SuitesPage />;
+      case "/experiences":
+        return <ExperiencesPage />;
+      case "/dining":
+        return <DiningPage />;
+      case "/gallery":
+        return <GalleryPage />;
+      case "/reserve":
+        return <ReservePage />;
+      case "/concierge":
+        return <ConciergePage />;
+      case "/":
+      default:
+        return <Home />;
+    }
+  };
+
+  return (
+    <div className="d-flex flex-column min-vh-100">
+      <div className="scroll-progress-track" aria-hidden="true">
+        <div className="scroll-progress-fill" style={{ width: `${scrollProgress}%` }}></div>
+      </div>
+
+      <Navbar onOpenAiChat={() => setIsAiChatOpen(true)} />
+
+      <main className="flex-grow-1">
+        <Suspense
+          fallback={
+            <div className="section-pad text-center bg-linen text-muted-stone small">
+              Loading page...
+            </div>
+          }
+        >
+          {renderPage()}
+        </Suspense>
+      </main>
+
+      <Footer />
+
+      <ConciergeWidget onOpenAiChat={() => setIsAiChatOpen(true)} />
+
+      {isAiChatOpen && (
+        <Suspense fallback={null}>
+          <AiConciergeModal isOpen={isAiChatOpen} onClose={() => setIsAiChatOpen(false)} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <CurrencyProvider>
-        <Home />
+        <RouterProvider>
+          <AppShell />
+        </RouterProvider>
       </CurrencyProvider>
     </ErrorBoundary>
   );

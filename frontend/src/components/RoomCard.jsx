@@ -1,71 +1,58 @@
 import React from "react";
-import { Users, Maximize2, ArrowUpRight, Sparkles, Eye } from "lucide-react";
+import { Users, Maximize2, ArrowUpRight, Eye } from "lucide-react";
 import { useCurrency } from "../context/CurrencyContext";
+import { resolveRoomImage } from "../services/hotelService";
 
 export default function RoomCard({ room, onEnquire, onViewDetails }) {
-  const fallbackImg = "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1000&auto=format&fit=crop&q=80";
   const { formatPrice } = useCurrency();
 
   return (
-    <article className="luxury-room-card h-100 d-flex flex-column">
-      <div className="room-media-wrap">
-        <img 
-          src={room.image_url || fallbackImg} 
-          alt={room.name} 
-          className="room-img"
-          loading="lazy"
-        />
-        <div className="room-media-overlay"></div>
-        <span className="room-badge-luxury">
-          {room.category || "LUXURY SUITE"}
-        </span>
-        <div className="room-price-floating">
-          <span className="amount">{formatPrice(room.price_per_night)}</span>
-          <span className="per-night">/ night</span>
+    <article className="soneva-card h-100 d-flex flex-column">
+      <div className="soneva-media">
+        <img src={resolveRoomImage(room)} alt={room.name} loading="lazy" />
+        <span className="soneva-tag">{room.category || "Suite"}</span>
+        <div className="soneva-rate-chip">
+          {formatPrice(room.price_per_night)} <small>/ night</small>
         </div>
       </div>
 
-      <div className="room-card-body d-flex flex-column flex-grow-1 p-4">
-        <div className="d-flex justify-content-between align-items-center text-muted-luxury small mb-2">
-          <span className="d-flex align-items-center gap-1">
-            <Users size={14} className="gold-text" />
-            <span>Up to {room.max_guests} Guests</span>
+      <div className="p-4 d-flex flex-column flex-grow-1">
+        <div className="d-flex justify-content-between align-items-center x-small text-muted-stone mb-2">
+          <span className="d-inline-flex align-items-center gap-1">
+            <Users size={13} className="text-accent" /> Up to {room.max_guests} Guests
           </span>
-          <span className="d-flex align-items-center gap-1">
-            <Maximize2 size={14} className="gold-text" />
-            <span>{room.size || "650+ sq. ft."}</span>
+          <span className="d-inline-flex align-items-center gap-1">
+            <Maximize2 size={13} className="text-accent" /> {room.size}
           </span>
         </div>
 
-        <h3 className="room-card-title">{room.name}</h3>
-        <p className="room-card-description flex-grow-1">
-          {room.description || "A serene sanctuary featuring bespoke teak furnishings and panoramic views of the Ramnagar forest canopy."}
-        </p>
+        <h3 className="font-serif fs-3 mb-2 text-ink">{room.name}</h3>
+        <p className="text-secondary-stone small mb-4 flex-grow-1">{room.description}</p>
 
         {room.amenities && room.amenities.length > 0 && (
-          <div className="room-amenities-tags mb-3">
+          <div className="d-flex flex-wrap gap-2 mb-4">
             {room.amenities.slice(0, 4).map((item, idx) => (
-              <span key={idx} className="amenity-tag">
+              <span key={idx} className="amenity-chip">
                 {item}
               </span>
             ))}
           </div>
         )}
 
-        <div className="room-card-actions pt-3 mt-auto d-flex align-items-center gap-2">
-          <button 
+        <div className="pt-3 border-top d-flex align-items-center gap-2 mt-auto" style={{ borderColor: "var(--line)" }}>
+          <button
             type="button"
-            className="btn btn-luxury-outline-dark btn-sm flex-grow-1"
+            className="btn-stone-outline flex-grow-1 py-2"
             onClick={() => onViewDetails(room)}
           >
-            <Eye size={14} className="me-1" /> View Suite
+            <Eye size={14} /> Details
           </button>
-          <button 
+          <button
             type="button"
-            className="btn btn-luxury-gold btn-sm flex-grow-1"
+            className="btn-espresso flex-grow-1 py-2"
             onClick={() => onEnquire(room.id)}
           >
-            Reserve <ArrowUpRight size={14} className="ms-1" />
+            Reserve <ArrowUpRight size={14} />
           </button>
         </div>
       </div>

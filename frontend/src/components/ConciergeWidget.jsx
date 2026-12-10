@@ -1,120 +1,112 @@
 import React, { useState } from "react";
-import { MessageCircle, Phone, Calendar, MapPin, X, ChevronUp, Sparkles, Compass, Bot } from "lucide-react";
+import { MessageCircle, Phone, Calendar, X, ChevronUp, Sparkles, Compass, Bot } from "lucide-react";
+import { getOwnerWhatsappNumber } from "../services/hotelService";
+import { useRouter } from "../context/RouterContext";
 
 export default function ConciergeWidget({ onOpenAiChat }) {
   const [open, setOpen] = useState(false);
-  const whatsappNum = (import.meta.env.VITE_HOTEL_WHATSAPP || "919548814363").replace(/\D/g, "");
+  const { navigate } = useRouter();
+  const whatsappNum = getOwnerWhatsappNumber();
 
-  const scrollToSection = (id) => {
-    const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: "smooth" });
+  const go = (path) => {
     setOpen(false);
+    navigate(path);
   };
 
   return (
-    <aside className="concierge-speed-dial" aria-label="VIP Concierge Quick Actions">
-      {/* Floating Speed Dial Card */}
+    <aside className="concierge-float" aria-label="Concierge Quick Actions">
       {open && (
-        <div className="speed-dial-panel shadow-luxury">
-          <div className="panel-header d-flex justify-content-between align-items-center">
-            <div className="d-flex align-items-center gap-2">
-              <div className="crest-badge-tiny">M</div>
-              <div>
-                <strong className="d-block text-white font-serif small">VIP CONCIERGE DESK</strong>
-                <span className="x-small text-gold-light">Live Assistance · Ramnagar</span>
-              </div>
+        <div className="concierge-popover">
+          <div className="d-flex justify-content-between align-items-center p-3 border-bottom bg-linen" style={{ borderColor: "var(--line)" }}>
+            <div>
+              <div className="x-small fw-semibold text-ink tracking-wide">CONCIERGE</div>
+              <div className="x-small text-muted-stone">Ramnagar Front Desk</div>
             </div>
-            <button className="close-btn" onClick={() => setOpen(false)} aria-label="Close concierge panel">
-              <X size={16} />
+            <button
+              type="button"
+              className="border-0 bg-transparent text-ink p-1"
+              onClick={() => setOpen(false)}
+              aria-label="Close concierge menu"
+            >
+              <X size={15} />
             </button>
           </div>
 
-          <div className="panel-body p-3">
-            {/* AI Concierge Chatbot */}
+          <div className="p-2 d-flex flex-column gap-1">
             <button
+              type="button"
               onClick={() => {
                 setOpen(false);
                 if (onOpenAiChat) onOpenAiChat();
               }}
-              className="speed-action-link ai-chat w-100 text-start"
+              className="concierge-popover-item"
             >
-              <div className="action-icon">
-                <Bot size={18} />
-              </div>
+              <Bot size={16} className="text-accent flex-shrink-0" />
               <div>
-                <strong className="d-block">Ask AI Concierge</strong>
-                <span className="x-small opacity-75">Instant answers on safari, dining & routes</span>
+                <div className="small fw-medium">Quick AI Concierge</div>
+                <div className="x-small text-muted-stone">Instant stay &amp; safari answers</div>
               </div>
             </button>
 
-            {/* WhatsApp VIP */}
             <a
-              href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent("Hello Mulberry Hotel Concierge, I would like to inquire about availability and VIP privileges.")}`}
+              href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I would like to inquire about availability.")}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="speed-action-link whatsapp mt-2"
+              className="concierge-popover-item"
             >
-              <div className="action-icon">
-                <MessageCircle size={18} />
-              </div>
+              <MessageCircle size={16} style={{ color: "#1e7e45" }} className="flex-shrink-0" />
               <div>
-                <strong className="d-block">WhatsApp Concierge</strong>
-                <span className="x-small opacity-75">Chat directly with human staff</span>
+                <div className="small fw-medium">WhatsApp Owner</div>
+                <div className="x-small text-muted-stone">Direct message</div>
               </div>
             </a>
 
-            {/* Direct Call */}
-            <a href="tel:+919548814363" className="speed-action-link phone mt-2">
-              <div className="action-icon">
-                <Phone size={18} />
-              </div>
+            <a href="tel:+919548814363" className="concierge-popover-item">
+              <Phone size={16} className="text-accent flex-shrink-0" />
               <div>
-                <strong className="d-block">Call Front Desk</strong>
-                <span className="x-small opacity-75">+91 95488 14363 (24/7)</span>
+                <div className="small fw-medium">+91 95488 14363</div>
+                <div className="x-small text-muted-stone">Call front desk</div>
               </div>
             </a>
 
-            {/* Quick Reserve */}
-            <button
-              onClick={() => scrollToSection("reservation")}
-              className="speed-action-link reserve mt-2 w-100 text-start"
-            >
-              <div className="action-icon">
-                <Calendar size={18} />
-              </div>
+            <button type="button" onClick={() => go("/reserve")} className="concierge-popover-item">
+              <Calendar size={16} className="text-accent flex-shrink-0" />
               <div>
-                <strong className="d-block">Multi-Channel Reservation</strong>
-                <span className="x-small opacity-75">Email, voucher & calendar integration</span>
+                <div className="small fw-medium">Reserve Page</div>
+                <div className="x-small text-muted-stone">Send booking to WhatsApp</div>
               </div>
             </button>
 
-            {/* Safari Explorer */}
             <button
-              onClick={() => scrollToSection("safari-guide")}
-              className="speed-action-link safari mt-2 w-100 text-start"
+              type="button"
+              onClick={() => go("/experiences?tab=safaris")}
+              className="concierge-popover-item"
             >
-              <div className="action-icon">
-                <Compass size={18} />
-              </div>
+              <Compass size={16} className="text-accent flex-shrink-0" />
               <div>
-                <strong className="d-block">Corbett Safari Tracker</strong>
-                <span className="x-small opacity-75">Check tiger zone permits</span>
+                <div className="small fw-medium">Corbett Safaris Page</div>
+                <div className="x-small text-muted-stone">Zones &amp; permits</div>
               </div>
             </button>
           </div>
         </div>
       )}
 
-      {/* Main Trigger Floating Pill */}
       <button
-        className={`speed-dial-trigger shadow-luxury ${open ? "open" : ""}`}
+        type="button"
+        className="concierge-pill-btn"
         onClick={() => setOpen(!open)}
-        aria-label="Open Concierge speed dial"
+        aria-label="Toggle Concierge Menu"
       >
-        <span className="pulse-ring"></span>
-        <Sparkles size={16} className="gold-text me-2" />
-        <span className="trigger-text">VIP Concierge</span>
-        <ChevronUp size={16} className={`ms-2 chevron-rot ${open ? "rot" : ""}`} />
+        <Sparkles size={13} />
+        <span>Concierge</span>
+        <ChevronUp
+          size={13}
+          style={{
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            transition: "transform 0.2s ease",
+          }}
+        />
       </button>
     </aside>
   );

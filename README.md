@@ -1,63 +1,39 @@
-# MULBERRY Hotel Website
+# MULBERRY Hotel & Private Reserve Website
 
-A React + Django REST Framework + PostgreSQL starter for Mulberry Hotel, Bailpokhra, Ramnagar, Nainital, Uttarakhand.
+A fast, dynamic React + Vite + Bootstrap 5 web application for **Mulberry Hotel & Private Reserve**, Bailpokhra, Ramnagar, Nainital, Uttarakhand.
 
 ## Features
-- Responsive hotel landing page
-- Room types loaded from Django API
-- Booking enquiry saved to PostgreSQL
-- WhatsApp click-to-chat after successful submission
-- Django admin for room and booking request management
+- **Zero-Backend Instant Loading**: Curated suites, authentic property photography, and interactive tools load immediately without API or database cold-starts.
+- **Dynamic Suite Portfolio & Multi-Currency Pricing**: Filter rooms by category, switch currencies live (INR, USD, EUR, GBP, AED), and inspect suite details.
+- **Interactive Estate Map & Safari Tracker**: Explore the property grounds and Jim Corbett safari zones (Dhikala, Bijrani, Jhirna, Durga Devi).
+- **Dynamic Booking & Digital Stay Voucher**: Live folio estimator, validation, `localStorage` reservation persistence, printable stay voucher, `.ics` & Google Calendar sync, and direct WhatsApp Concierge launch.
+- **Instant Sanctuary Concierge Assistant**: Client-side interactive chat concierge answering safari, travel, dining, wellness, and reservation queries.
 
 ## Requirements
-- Python 3.11+
 - Node.js 20+
-- PostgreSQL 14+
 
-## 1. PostgreSQL setup
-Create a database named `mulberry_hotel` and note your PostgreSQL username/password.
-
-## 2. Backend (Windows PowerShell)
-```powershell
-cd backend
-py -3.11 -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-```
-Edit `.env` with your PostgreSQL credentials and a strong SECRET_KEY.
-
-```powershell
-python manage.py makemigrations hotel
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
-Admin: http://127.0.0.1:8000/admin/
-
-Add real room types in Django Admin. The room list will then appear on the React website.
-
-## 3. Frontend (new PowerShell terminal)
+## Quick Start (Frontend)
 ```powershell
 cd frontend
 npm install
-Copy-Item .env.example .env
-```
-Edit `frontend/.env`: set `VITE_HOTEL_WHATSAPP` to the hotel's WhatsApp number with country code, digits only (India: 91 followed by 10-digit number).
-
-```powershell
 npm run dev
 ```
-Website: http://localhost:5173/
+Open: http://localhost:5173/
 
-## API
-- `GET /api/rooms/`
-- `POST /api/booking-requests/`
+To configure the hotel owner's WhatsApp number and optional live Gemini AI concierge key:
+```powershell
+Copy-Item .env.example .env
+```
+Edit `VITE_OWNER_WHATSAPP` (country code + digits only, e.g. `919548814363`) and optionally set `VITE_GEMINI_API_KEY` from Google AI Studio for live Gemini 2.5 Flash replies (works automatically offline with the built-in smart concierge engine when omitted).
 
-## Important before public launch
-- Confirm written authorization from the hotel owner/management to publish its name, logo, photos, address and contact details.
-- Replace all placeholder room details, prices, photographs and contact details with verified hotel information.
-- Set DEBUG=False, a strong secret key, production ALLOWED_HOSTS, HTTPS, secure database credentials and production CORS settings.
-- Add a privacy notice, terms, cancellation policy and customer grievance/contact information reviewed for the actual business.
-- This starter records booking enquiries; it does not perform live room-inventory locking or guarantee availability. Staff must confirm each request.
-- WhatsApp opens a prefilled message in the customer's WhatsApp app; it does not send automatically.
+## Production Build
+```powershell
+cd frontend
+npm run build
+```
+
+## Automated Reservation PDF, EmailJS & Secure Serverless Delivery
+- **Branded A4 PDF**: Generated client-side via `jsPDF` and `jspdf-autotable` in black, forest-green, and gold branding with initial status `Pending Confirmation`.
+- **Secure Email + PDF Attachment (`/api/send-booking-pdf`)**: Runs on Vercel with sliding-window rate limiting, origin validation, honeypot + optional Cloudflare Turnstile verification, and duplicate-submission protection. Configure `SMTP_USER` / `SMTP_PASS` (Gmail App Password) or `RESEND_API_KEY` in Vercel Environment Variables.
+- **EmailJS Support**: Optionally configure `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, `VITE_EMAILJS_PUBLIC_KEY` (plus `VITE_EMAILJS_ATTACHMENT_SUPPORTED=true` on a paid EmailJS attachment plan).
+- **WhatsApp Integration**: Automatically prepares and launches Owner WhatsApp dispatch plus one-click customer PDF sharing.

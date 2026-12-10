@@ -1,7 +1,11 @@
 import React, { useState } from "react";
-import { ArrowDown, Calendar, Users, MapPin, Sparkles, Shield, Compass, BedDouble } from "lucide-react";
+import { ArrowRight, Calendar, Users, BedDouble } from "lucide-react";
+import { useCurrency } from "../context/CurrencyContext";
+import { Link, useRouter } from "../context/RouterContext";
 
-export default function Hero({ rooms, onQuickFilter }) {
+export default function Hero({ rooms }) {
+  const { formatPrice } = useCurrency();
+  const { navigate } = useRouter();
   const today = new Date().toISOString().slice(0, 10);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
 
@@ -10,163 +14,127 @@ export default function Hero({ rooms, onQuickFilter }) {
   const [selectedRoom, setSelectedRoom] = useState("");
   const [guests, setGuests] = useState(2);
 
+  function handleCheckInChange(value) {
+    setCheckIn(value);
+    if (checkOut <= value) {
+      const next = new Date(new Date(value).getTime() + 86400000).toISOString().slice(0, 10);
+      setCheckOut(next);
+    }
+  }
+
   function handleQuickReserve(e) {
     e.preventDefault();
-    if (onQuickFilter) {
-      onQuickFilter({
+    navigate("/reserve", {
+      state: {
         check_in: checkIn,
         check_out: checkOut,
         room_type: selectedRoom,
         guests: Number(guests),
-      });
-    }
-    const el = document.getElementById("reservation");
-    el?.scrollIntoView({ behavior: "smooth" });
+      },
+    });
   }
 
   return (
-    <section className="luxury-hero" id="home">
-      {/* Cinematic Background Layer */}
-      <div className="luxury-hero-bg"></div>
-      <div className="luxury-hero-vignette"></div>
+    <section className="hero-canvas" id="home">
+      <div className="hero-photo" aria-hidden="true"></div>
+      <div className="hero-gradient" aria-hidden="true"></div>
 
-      <div className="container position-relative hero-main-container">
-        <div className="row justify-content-center text-center">
-          <div className="col-xl-10">
-            {/* Royal Eyebrow */}
-            <div className="hero-eyebrow">
-              <span className="eyebrow-accent"></span>
-              EST. 2024 · BAILPOKHRA · RAMNAGAR · JIM CORBETT
-              <span className="eyebrow-accent"></span>
-            </div>
+      <div className="container hero-inner">
+        <div className="row">
+          <div className="col-lg-8">
+            <span className="x-small text-uppercase tracking-wide d-block mb-2" style={{ opacity: 0.85 }}>
+              Bailpokhra · Ramnagar · Jim Corbett
+            </span>
 
-            {/* Majestic Headline */}
-            <h1 className="hero-title">
-              Where Wild Luxury<br />
-              <em>Meets Timeless Grace.</em>
+            <h1 className="hero-display">
+              Barefoot Quiet.<br />
+              <em>Close to the Wild.</em>
             </h1>
 
-            <p className="hero-description mx-auto">
-              An exclusive 5-star forest sanctuary at the foothills of Corbett. Experience private plunge pools, starlit Kumaoni gastronomy, and bespoke wildlife expeditions in supreme seclusion.
+            <p className="hero-lead mb-4">
+              A serene foothill retreat surrounded by open lawns and quiet woods — thoughtfully hosted 15 minutes from Corbett National Park.
             </p>
 
-            <div className="hero-actions d-flex justify-content-center gap-3 mt-4">
-              <a href="#reservation" className="btn btn-luxury-gold btn-lg">
-                Reserve Your Stay
-              </a>
-              <a href="#about" className="btn btn-luxury-outline-light btn-lg">
-                Discover The Reserve <ArrowDown size={16} className="ms-2" />
-              </a>
+            <div className="d-flex flex-wrap gap-3">
+              <Link to="/reserve" className="btn-hero-light">
+                Reserve Your Stay <ArrowRight size={14} />
+              </Link>
+              <Link to="/suites" className="btn-hero-ghost">
+                Explore Suites
+              </Link>
             </div>
           </div>
         </div>
 
-        {/* Floating Luxury Availability Bar */}
-        <div className="hero-floating-bar-wrap">
-          <form className="hero-floating-bar shadow-luxury" onSubmit={handleQuickReserve}>
-            <div className="row g-2 align-items-center">
-              {/* Check-In */}
-              <div className="col-12 col-md-6 col-lg-3">
-                <div className="floating-field">
-                  <label>
-                    <Calendar size={14} className="gold-text me-1" />
-                    CHECK-IN
-                  </label>
-                  <input
-                    type="date"
-                    min={today}
-                    value={checkIn}
-                    onChange={(e) => setCheckIn(e.target.value)}
-                    required
-                  />
-                </div>
+        <form className="hero-dock" onSubmit={handleQuickReserve}>
+          <div className="row g-2 align-items-center">
+            <div className="col-12 col-sm-6 col-lg-3 hero-dock-sep">
+              <div className="hero-dock-field">
+                <label>
+                  <Calendar size={12} /> Check-In
+                </label>
+                <input
+                  type="date"
+                  min={today}
+                  value={checkIn}
+                  onChange={(e) => handleCheckInChange(e.target.value)}
+                  required
+                />
               </div>
+            </div>
 
-              {/* Check-Out */}
-              <div className="col-12 col-md-6 col-lg-3">
-                <div className="floating-field">
-                  <label>
-                    <Calendar size={14} className="gold-text me-1" />
-                    CHECK-OUT
-                  </label>
-                  <input
-                    type="date"
-                    min={checkIn || today}
-                    value={checkOut}
-                    onChange={(e) => setCheckOut(e.target.value)}
-                    required
-                  />
-                </div>
+            <div className="col-12 col-sm-6 col-lg-3 hero-dock-sep">
+              <div className="hero-dock-field">
+                <label>
+                  <Calendar size={12} /> Check-Out
+                </label>
+                <input
+                  type="date"
+                  min={checkIn || today}
+                  value={checkOut}
+                  onChange={(e) => setCheckOut(e.target.value)}
+                  required
+                />
               </div>
+            </div>
 
-              {/* Room Selection */}
-              <div className="col-12 col-md-6 col-lg-3">
-                <div className="floating-field">
+            <div className="col-12 col-sm-6 col-lg-3 hero-dock-sep">
+              <div className="hero-dock-field">
+                <label>
+                  <BedDouble size={12} /> Sanctuary Suite
+                </label>
+                <select value={selectedRoom} onChange={(e) => setSelectedRoom(e.target.value)}>
+                  <option value="">All Suites &amp; Villas</option>
+                  {rooms.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name} · {formatPrice(r.price_per_night)}/n
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="col-12 col-sm-6 col-lg-3">
+              <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
+                <div className="hero-dock-field flex-grow-1">
                   <label>
-                    <BedDouble size={14} className="gold-text me-1" />
-                    SANCTUARY SUITE
+                    <Users size={12} /> Guests
                   </label>
-                  <select
-                    value={selectedRoom}
-                    onChange={(e) => setSelectedRoom(e.target.value)}
-                  >
-                    <option value="">Any Suite / Villa</option>
-                    {rooms.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} · ₹{Number(r.price_per_night).toLocaleString("en-IN")}/n
+                  <select value={guests} onChange={(e) => setGuests(e.target.value)}>
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <option key={n} value={n}>
+                        {n} {n === 1 ? "Guest" : "Guests"}
                       </option>
                     ))}
                   </select>
                 </div>
-              </div>
-
-              {/* Guests & Submit */}
-              <div className="col-12 col-md-6 col-lg-3">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="floating-field flex-grow-1">
-                    <label>
-                      <Users size={14} className="gold-text me-1" />
-                      GUESTS
-                    </label>
-                    <select
-                      value={guests}
-                      onChange={(e) => setGuests(e.target.value)}
-                    >
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                        <option key={n} value={n}>
-                          {n} {n === 1 ? "Guest" : "Guests"}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <button type="submit" className="btn btn-luxury-gold floating-submit-btn">
-                    Check
-                  </button>
-                </div>
+                <button type="submit" className="btn-espresso py-3 px-3 text-nowrap">
+                  Check <ArrowRight size={14} />
+                </button>
               </div>
             </div>
-          </form>
-        </div>
-
-        {/* 4 Luxury Badges */}
-        <div className="hero-credentials-row d-none d-md-flex justify-content-center align-items-center gap-5 mt-5">
-          <div className="cred-badge">
-            <Sparkles size={16} className="gold-text" />
-            <span>5-Star Luxury Resort</span>
           </div>
-          <div className="cred-badge">
-            <Compass size={16} className="gold-text" />
-            <span>10-Acre Forest Reserve</span>
-          </div>
-          <div className="cred-badge">
-            <Shield size={16} className="gold-text" />
-            <span>24/7 Dedicated Butler Care</span>
-          </div>
-          <div className="cred-badge">
-            <MapPin size={16} className="gold-text" />
-            <span>Bailpokhra · Ramnagar, UK</span>
-          </div>
-        </div>
+        </form>
       </div>
     </section>
   );
