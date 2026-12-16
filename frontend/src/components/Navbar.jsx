@@ -43,7 +43,7 @@ export default function Navbar({ onOpenAiChat }) {
         <div className="container">
           <Link className="d-inline-block" to="/" onClick={() => setMobileOpen(false)}>
             <span className="brand-wordmark">MULBERRY</span>
-            <span className="brand-tagline">Homestay · Ramnagar</span>
+            <span className="brand-tagline">Homestays · Bailpokhra · Ramnagar</span>
           </Link>
 
           <button

@@ -449,7 +449,8 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                     <strong className="font-serif fs-4 text-ink">{formatPrice(calculation.total)}</strong>
                   </div>
                   <div className="x-small text-muted-stone mt-1">
-                    Initial Status: <strong className="text-accent">Pending Confirmation</strong>
+                    Inclusive of applicable taxes · Status:{" "}
+                    <strong className="text-accent">Pending Confirmation</strong>
                   </div>
                 </div>
               )}

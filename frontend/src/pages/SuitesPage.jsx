@@ -89,7 +89,7 @@ export default function SuitesPage() {
               </div>
               <div className="col-lg-5 text-lg-end mt-2 mt-lg-0">
                 <span className="x-small text-muted-stone">
-                  Prior booking recommended for events &amp; conference room. Taxes extra as applicable.
+                  Prior booking recommended for events &amp; conference room. Inclusive of applicable taxes.
                 </span>
               </div>
             </div>

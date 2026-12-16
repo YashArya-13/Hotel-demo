@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MapPin, Phone, MessageCircle, Mail, Check, Shield, ExternalLink } from "lucide-react";
 import { getOwnerWhatsappNumber, subscribeNewsletter, HOTEL_INFO } from "../services/hotelService";
+import { CONTACT_INFO } from "../config/contactConfig";
 import { trackEvent } from "../utils/analytics";
 import { Link } from "../context/RouterContext";
 
@@ -122,7 +123,7 @@ export default function Footer() {
                 }
               >
                 <MapPin size={14} className="flex-shrink-0 mt-1" />
-                <span>Bailpokhra, Ramnagar, Uttarakhand 244715</span>
+                <span>{CONTACT_INFO.location}</span>
               </a>
               <a
                 href={HOTEL_INFO.googleMapsUrl}
@@ -132,21 +133,21 @@ export default function Footer() {
                 onClick={() =>
                   trackEvent("directions_click", {
                     source_section: "footer_maps_cta",
-                    destination: "Mulberry Homestay",
+                    destination: CONTACT_INFO.businessName,
                   })
                 }
               >
                 <ExternalLink size={13} /> Open Location on Google Maps
               </a>
               <a
-                href="tel:+919410984384"
+                href={CONTACT_INFO.telUrl}
                 className="footer-item d-inline-flex align-items-center gap-2"
                 onClick={() => trackEvent("phone_call_click", { source_section: "footer" })}
               >
-                <Phone size={14} /> +91 94109 84384
+                <Phone size={14} /> {CONTACT_INFO.phoneDisplay}
               </a>
               <a
-                href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I would like to inquire about reservations.")}`}
+                href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent(`Hello ${CONTACT_INFO.businessName}, I would like to inquire about reservations.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-item d-inline-flex align-items-center gap-2"
@@ -154,16 +155,16 @@ export default function Footer() {
               >
                 <MessageCircle size={14} /> WhatsApp Concierge
               </a>
-              <a href="mailto:concierge@mulberryhotel.com" className="footer-item d-inline-flex align-items-center gap-2">
-                <Mail size={14} /> concierge@mulberryhotel.com
+              <a href={CONTACT_INFO.mailtoUrl} className="footer-item d-inline-flex align-items-center gap-2">
+                <Mail size={14} /> {CONTACT_INFO.email}
               </a>
             </div>
           </div>
         </div>
 
         <div className="pt-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 x-small text-light-muted">
-          <div>© {currentYear} Mulberry Hotel &amp; Private Reserve</div>
-          <div>Ramnagar · Uttarakhand</div>
+          <div>© {currentYear} {CONTACT_INFO.businessName} · Inclusive of applicable taxes</div>
+          <div>Ramnagar · Nainital · Uttarakhand</div>
         </div>
       </div>
     </footer>

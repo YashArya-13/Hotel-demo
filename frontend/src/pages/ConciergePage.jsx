@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Send, Sparkles, MessageCircle, ArrowRight, RotateCcw, ChevronDown, Phone, MapPin, Navigation } from "lucide-react";
 import { askConcierge, isLiveAiEnabled, getOwnerWhatsappNumber, HOTEL_INFO } from "../services/hotelService";
+import { CONTACT_INFO } from "../config/contactConfig";
 import { trackEvent } from "../utils/analytics";
 import { useCurrency } from "../context/CurrencyContext";
 import { useRouter } from "../context/RouterContext";
@@ -8,7 +9,7 @@ import PageHeader from "../components/PageHeader";
 
 const INITIAL_MESSAGE = {
   sender: "concierge",
-  text: "Namaste from Mulberry Hotel & Private Reserve. Tell me how many guests are traveling, your dates, or ask about Corbett safaris and dining.",
+  text: "Namaste from Mulberry Homestays. Tell me how many guests are traveling, your dates, or ask about Corbett safaris and dining.",
   time: "Now",
   actions: [],
 };
@@ -32,8 +33,8 @@ export default function ConciergePage() {
 
   const faqs = [
     {
-      q: "Where is Mulberry Hotel located and how do we arrive?",
-      a: "In Bailpokhra, Ramnagar, Uttarakhand — 15 minutes from Ramnagar railway station and key Jim Corbett gates. Pantnagar Airport is ~78 km away and New Delhi is ~245 km via expressway.",
+      q: "Where is Mulberry Homestays located and how do we arrive?",
+      a: "In Bailpokhra, Ramnagar, Nainital, Uttarakhand — 15 minutes from Ramnagar railway station and key Jim Corbett gates. Pantnagar Airport is ~78 km away and New Delhi is ~245 km via expressway.",
     },
     {
       q: "Do you arrange Jim Corbett Tiger Safari permits?",
@@ -241,13 +242,13 @@ export default function ConciergePage() {
                 </div>
                 <div className="d-flex flex-column gap-2">
                   <a
-                    href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I have a question about staying at Mulberry Hotel.")}`}
+                    href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent(`Hello ${CONTACT_INFO.businessName}, I have a question about staying at Mulberry Homestays.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-whatsapp-subtle w-100"
                     onClick={() => trackEvent("whatsapp_click", { source_section: "concierge_page" })}
                   >
-                    <MessageCircle size={14} /> Message Owner on WhatsApp
+                    <MessageCircle size={14} /> Message Owner on WhatsApp ({CONTACT_INFO.whatsappDisplay})
                   </a>
                   <a
                     href={HOTEL_INFO.googleMapsUrl}

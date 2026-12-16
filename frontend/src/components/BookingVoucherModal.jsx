@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { X, Printer, Calendar, MapPin, QrCode, Phone, Mail, CheckCircle, FileDown } from "lucide-react";
 import { generateBookingPdf } from "../utils/bookingPdf";
 import { HOTEL_INFO } from "../services/hotelService";
+import { CONTACT_INFO } from "../config/contactConfig";
 import { useCurrency } from "../context/CurrencyContext";
 
 export default function BookingVoucherModal({ booking, onClose }) {
@@ -23,13 +24,13 @@ export default function BookingVoucherModal({ booking, onClose }) {
     const icsContent = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Mulberry Hotel//Reservation Voucher//EN",
+      "PRODID:-//Mulberry Homestays//Reservation Voucher//EN",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       "BEGIN:VEVENT",
-      `SUMMARY:Stay at Mulberry Hotel & Reserve (${booking.room_type_name || "Suite"})`,
-      `DESCRIPTION:Reservation Reference #${booking.id}\\nGuest: ${booking.guest_name}\\nSuite: ${booking.room_type_name}\\nDirections: ${HOTEL_INFO.googleMapsUrl}\\nConcierge: +91 95488 14363`,
-      "LOCATION:Bailpokhra, Ramnagar, Nainital District, Uttarakhand, 244715, India",
+      `SUMMARY:Stay at ${CONTACT_INFO.businessName} (${booking.room_type_name || "Suite"})`,
+      `DESCRIPTION:Reservation Reference #${booking.id}\\nGuest: ${booking.guest_name}\\nSuite: ${booking.room_type_name}\\nDirections: ${HOTEL_INFO.googleMapsUrl}\\nConcierge: ${CONTACT_INFO.phoneDisplay} | ${CONTACT_INFO.email}`,
+      `LOCATION:${CONTACT_INFO.location}`,
       `DTSTART;VALUE=DATE:${checkInClean}`,
       `DTEND;VALUE=DATE:${checkOutClean}`,
       "STATUS:CONFIRMED",
@@ -49,11 +50,11 @@ export default function BookingVoucherModal({ booking, onClose }) {
   const getGoogleCalendarUrl = () => {
     const start = booking.check_in.replace(/-/g, "");
     const end = booking.check_out.replace(/-/g, "");
-    const title = encodeURIComponent(`Stay at Mulberry Hotel & Reserve (${booking.room_type_name})`);
+    const title = encodeURIComponent(`Stay at ${CONTACT_INFO.businessName} (${booking.room_type_name})`);
     const details = encodeURIComponent(
-      `Reservation #${booking.id}\nGuest: ${booking.guest_name}\nSuite: ${booking.room_type_name}\nDirections: ${HOTEL_INFO.googleMapsUrl}\nConcierge: +91 95488 14363`
+      `Reservation #${booking.id}\nGuest: ${booking.guest_name}\nSuite: ${booking.room_type_name}\nDirections: ${HOTEL_INFO.googleMapsUrl}\nConcierge: ${CONTACT_INFO.phoneDisplay} | ${CONTACT_INFO.email}`
     );
-    const location = encodeURIComponent("Bailpokhra, Ramnagar, Nainital District, Uttarakhand, 244715, India");
+    const location = encodeURIComponent(CONTACT_INFO.location);
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}&location=${location}`;
   };
 
@@ -97,9 +98,9 @@ export default function BookingVoucherModal({ booking, onClose }) {
         <div className="p-4 p-md-5" id="printable-voucher">
           <div className="d-flex flex-wrap justify-content-between align-items-start border-bottom pb-4 mb-4 gap-3" style={{ borderColor: "var(--line)" }}>
             <div>
-              <h2 className="brand-wordmark text-ink mb-0">MULBERRY</h2>
+              <h2 className="brand-wordmark text-ink mb-0">MULBERRY HOMESTAYS</h2>
               <span className="x-small text-muted-stone text-uppercase tracking-wide">
-                Hotel &amp; Private Reserve · Ramnagar
+                Bailpokhra · Ramnagar · Nainital · Uttarakhand
               </span>
             </div>
             <div className="text-md-end">

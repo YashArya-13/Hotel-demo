@@ -28,13 +28,13 @@ class ErrorBoundary extends React.Component {
     return { hasError: true, error };
   }
   componentDidCatch(error, errorInfo) {
-    console.error("Mulberry Hotel UI Error:", error, errorInfo);
+    console.error("Mulberry Homestays UI Error:", error, errorInfo);
   }
   render() {
     if (this.state.hasError) {
       return (
         <div className="p-5 text-center bg-linen min-vh-100 d-flex flex-column justify-content-center align-items-center">
-          <h2 className="font-serif mb-2">Mulberry Hotel &amp; Reserve</h2>
+          <h2 className="font-serif mb-2">Mulberry Homestays</h2>
           <p className="text-secondary-stone mb-4">An unexpected issue occurred rendering this view.</p>
           <button
             type="button"

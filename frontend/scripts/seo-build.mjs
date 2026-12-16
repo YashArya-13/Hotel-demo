@@ -125,7 +125,7 @@ function buildLlmsTxt(siteUrl) {
 ## Key Property Details
 
 - **Location:** ${PROPERTY_SEO.streetAddress}, ${PROPERTY_SEO.addressLocality}, ${PROPERTY_SEO.addressRegion} ${PROPERTY_SEO.postalCode}, India
-- **Contact Phone / WhatsApp:** +91 94109 84384
+- **Contact Phone / WhatsApp:** +91 8743037575
 - **Email:** ${PROPERTY_SEO.email}
 - **Google Maps Pin:** ${PROPERTY_SEO.googleMapsUrl}
 - **Inventory:** 10 rooms across 6 nightly tariff options (₹800 to ₹7,000 per night)

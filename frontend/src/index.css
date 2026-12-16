@@ -1182,6 +1182,19 @@ textarea:focus-visible,
   body * {
     visibility: hidden;
   }
+  .modal-overlay,
+  .modal-surface {
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+  }
   #printable-voucher,
   #printable-voucher * {
     visibility: visible;
@@ -1191,6 +1204,7 @@ textarea:focus-visible,
     left: 0;
     top: 0;
     width: 100%;
+    padding: 0 !important;
   }
   .no-print {
     display: none !important;

@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import { autoTable } from "jspdf-autotable";
 import { HOTEL_INFO, getOwnerWhatsappNumber } from "../services/hotelService";
+import { CONTACT_INFO, getWebsiteUrl } from "../config/contactConfig";
 
 /**
  * Generates a branded A4 Reservation PDF in Mulberry's black, forest-green, and gold palette.
@@ -54,16 +55,20 @@ export function generateBookingPdf(booking, formattedTotal) {
   doc.setTextColor(...IVORY);
   doc.setFont("times", "bold");
   doc.setFontSize(18);
-  doc.text("MULBERRY HOTEL & PRIVATE RESERVE", margin + 22, 19);
+  doc.text("MULBERRY HOMESTAYS", margin + 22, 19);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...GOLD);
-  doc.text("BAILPOKHRA · RAMNAGAR · JIM CORBETT FOOTHILLS", margin + 22, 25);
+  doc.text("BAILPOKHRA · RAMNAGAR · NAINITAL · UTTARAKHAND", margin + 22, 25);
 
   doc.setTextColor(195, 204, 197);
-  doc.setFontSize(7.8);
-  doc.text(HOTEL_INFO.address, margin + 22, 31);
+  doc.setFontSize(7.6);
+  doc.text(
+    `${CONTACT_INFO.location}  ·  ${getWebsiteUrl().replace(/^https?:\/\//, "")}`,
+    margin + 22,
+    31
+  );
 
   // Right Header Reference Block
   doc.setTextColor(...GOLD);
@@ -201,9 +206,9 @@ export function generateBookingPdf(booking, formattedTotal) {
   doc.setTextColor(...MUTED);
   doc.text(
     [
-      "• Initial booking status is Pending Confirmation until verified by Mulberry Hotel Front Desk.",
-      "• Applicable taxes settle at check-out. Complimentary date amendments accepted up to 7 days prior.",
-      "• Safari permits require government photo ID at least 15 days before arrival.",
+      "• Initial booking status is Pending Confirmation until verified by Mulberry Homestays Front Desk.",
+      "• All displayed room and service rates are inclusive of applicable taxes.",
+      "• Complimentary date amendments accepted up to 7 days prior. Safari permits require photo ID 15 days prior.",
     ],
     margin + 4,
     noticeY + 11.5
@@ -220,14 +225,14 @@ export function generateBookingPdf(booking, formattedTotal) {
   doc.setTextColor(...GOLD);
   doc.setFont("times", "bold");
   doc.setFontSize(9.5);
-  doc.text(HOTEL_INFO.name, margin, footerTop + 8);
+  doc.text(CONTACT_INFO.businessName, margin, footerTop + 8);
 
   doc.setTextColor(215, 222, 217);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.8);
-  doc.text(`${HOTEL_INFO.address}   ·   Map: ${HOTEL_INFO.googleMapsUrl}`, margin, footerTop + 13.5);
+  doc.text(`${CONTACT_INFO.location}   ·   Web: ${getWebsiteUrl()}`, margin, footerTop + 13.5);
   doc.text(
-    `Front Desk / WhatsApp: +${getOwnerWhatsappNumber()}   ·   Email: ${HOTEL_INFO.email}`,
+    `WhatsApp: +${getOwnerWhatsappNumber()}   ·   Email: ${CONTACT_INFO.email}`,
     margin,
     footerTop + 18
   );

@@ -1,5 +1,6 @@
 import emailjs from "@emailjs/browser";
 import { supabase, isSupabaseConfigured } from "./supabase";
+import { CONTACT_INFO, getOfficialWhatsappDigits } from "../config/contactConfig";
 
 const STORAGE_KEY = "mulberry_reservations_v1";
 
@@ -17,21 +18,19 @@ export function getIndiaTodayStr() {
 }
 
 export const HOTEL_INFO = {
-  name: "Mulberry Homestay & Private Reserve",
-  address: "Bailpokhra, Ramnagar, Nainital District, Uttarakhand 244715, India",
-  googleMapsUrl: "https://maps.app.goo.gl/umSJAxr55ZLZPE649?g_st=ac",
-  phone: "+91 94109 84384",
-  email: "concierge@mulberryhotel.com",
-  checkIn: "10:00 AM",
-  checkOut: "11:00 AM",
+  name: CONTACT_INFO.businessName,
+  address: CONTACT_INFO.location,
+  fullAddress: CONTACT_INFO.fullAddress,
+  googleMapsUrl: CONTACT_INFO.googleMapsUrl,
+  phone: CONTACT_INFO.phoneDisplay,
+  email: CONTACT_INFO.email,
+  checkIn: CONTACT_INFO.checkInTime,
+  checkOut: CONTACT_INFO.checkOutTime,
+  taxNotice: CONTACT_INFO.taxNotice,
 };
 
 export function getOwnerWhatsappNumber() {
-  const raw =
-    import.meta.env.VITE_OWNER_WHATSAPP ||
-    import.meta.env.VITE_HOTEL_WHATSAPP ||
-    "919410984384";
-  return raw.replace(/\D/g, "");
+  return getOfficialWhatsappDigits();
 }
 
 export function getEmailJsConfig() {
@@ -614,9 +613,30 @@ export async function createBooking(payload, options = {}) {
 }
 
 export function normalizePhoneForWhatsapp(rawPhone) {
-  const digits = String(rawPhone || "").replace(/\D/g, "");
-  if (digits.length === 10) return `91${digits}`;
+  const cleaned = String(rawPhone || "").trim();
+  if (!cleaned) return "";
+  let digits = cleaned.replace(/\D/g, "");
+  if (digits.startsWith("00") && digits.length > 10) {
+    digits = digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    digits = `91${digits.slice(1)}`;
+  } else if (digits.length === 10) {
+    digits = `91${digits}`;
+  }
+  if (digits.length < 11 || digits.length > 15) return "";
   return digits;
+}
+
+export function canSharePdfFile(file) {
+  if (typeof navigator === "undefined" || typeof navigator.canShare !== "function" || !file) {
+    return false;
+  }
+  try {
+    return Boolean(navigator.canShare({ files: [file] }));
+  } catch {
+    return false;
+  }
 }
 
 export function buildOwnerWhatsappUrl(booking, formattedTotal) {
@@ -670,28 +690,214 @@ export function buildCustomerWhatsappUrl(booking, formattedTotal) {
 
 export function buildCustomerMailtoUrl(booking, formattedTotal) {
   const subject = encodeURIComponent(
-    `Mulberry Homestay Reservation ${booking.reference || `#${booking.id}`} — ${booking.status || "Pending Confirmation"}`
+    `${CONTACT_INFO.businessName} Reservation ${booking.reference || `#${booking.id}`} — ${booking.status || "Pending Confirmation"}`
   );
   const body = encodeURIComponent(
     [
       `Dear ${booking.guest_name},`,
       ``,
-      `Thank you for your reservation at Mulberry Homestay.`,
+      `Thank you for your reservation at ${CONTACT_INFO.businessName}.`,
       `Reference: ${booking.reference || `#${booking.id}`}`,
       `Status: ${booking.status || "Pending Confirmation"}`,
       `Room / Package: ${booking.room_type_name}`,
       `Check-In: ${booking.check_in} (${HOTEL_INFO.checkIn})`,
       `Check-Out: ${booking.check_out} (${HOTEL_INFO.checkOut})`,
       `Guests: ${booking.guests} (${booking.nights} nights)`,
-      `Estimated Total: ${formattedTotal || `₹${Number(booking.estimated_total).toLocaleString("en-IN")}`}`,
+      `Estimated Total (Inclusive of applicable taxes): ${formattedTotal || `₹${Number(booking.estimated_total).toLocaleString("en-IN")}`}`,
       `Directions: ${HOTEL_INFO.googleMapsUrl}`,
       ``,
       `Warm regards,`,
-      `Mulberry Homestay Concierge (+${getOwnerWhatsappNumber()})`,
+      `${CONTACT_INFO.businessName} (${CONTACT_INFO.whatsappDisplay} · ${CONTACT_INFO.email})`,
     ].join("\n")
   );
 
   return `mailto:${booking.email}?subject=${subject}&body=${body}`;
+}
+
+export async function dispatchInvoicePdf({ invoice, invoiceId, pdfBase64, idempotencyKey }) {
+  const targetInvoiceId = invoiceId || invoice?.id;
+  if (!targetInvoiceId) {
+    return {
+      sent: false,
+      error: "Save and finalize the invoice in Supabase before sending via email.",
+    };
+  }
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      sent: false,
+      error: "Supabase authentication is not configured.",
+    };
+  }
+
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      return {
+        sent: false,
+        error: "Your staff login session expired. Please sign in again.",
+      };
+    }
+
+    const res = await fetch("/api/invoice-delivery", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        action: "email",
+        invoiceId: targetInvoiceId,
+        pdfBase64,
+        idempotencyKey,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json?.sent) {
+      return {
+        sent: true,
+        provider: json.provider || "gmail",
+        messageId: json.messageId || "",
+        recipient: json.recipient || invoice?.guest_email || "",
+        invoiceNumber: json.invoiceNumber || invoice?.invoice_number || "",
+        filename: json.filename || "",
+      };
+    }
+    return {
+      sent: false,
+      error: json?.error || `Email API responded with HTTP ${res.status}.`,
+      recipient: json?.recipient || invoice?.guest_email || "",
+      invoiceNumber: json?.invoiceNumber || invoice?.invoice_number || "",
+    };
+  } catch (err) {
+    return {
+      sent: false,
+      error: err?.message || "Network error contacting /api/invoice-delivery.",
+    };
+  }
+}
+
+export async function prepareWhatsappInvoiceShare({
+  invoice,
+  invoiceId,
+  pdfBase64,
+  idempotencyKey,
+  useWhatsappCloud = true,
+}) {
+  const targetInvoiceId = invoiceId || invoice?.id;
+  if (!targetInvoiceId) {
+    return {
+      ok: false,
+      error: "Save and finalize the invoice in Supabase before sharing securely via WhatsApp.",
+    };
+  }
+  if (!isSupabaseConfigured || !supabase) {
+    return {
+      ok: false,
+      error: "Supabase authentication is not configured.",
+    };
+  }
+
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      return {
+        ok: false,
+        error: "Your staff login session expired. Please sign in again.",
+      };
+    }
+
+    const res = await fetch("/api/invoice-delivery", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        action: "whatsapp",
+        invoiceId: targetInvoiceId,
+        pdfBase64,
+        idempotencyKey,
+        useWhatsappCloud,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json?.ok) {
+      return json;
+    }
+    return {
+      ok: false,
+      error: json?.error || `WhatsApp share preparation failed (HTTP ${res.status}).`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err?.message || "Network error preparing WhatsApp invoice link.",
+    };
+  }
+}
+
+export function buildCustomerInvoiceWhatsappMessage(invoice, signedPdfUrl = "") {
+  const fmt = (n) =>
+    (Number(n) || 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+  return [
+    `Dear ${invoice.guest_name},`,
+    ``,
+    `Greetings from ${CONTACT_INFO.businessName}!`,
+    `Please find your invoice for your recent stay.`,
+    ``,
+    `Invoice No: ${invoice.invoice_number}`,
+    `Room: ${invoice.room_type_name}`,
+    `Grand Total: ₹${fmt(invoice.grand_total)}`,
+    `Amount Paid: ₹${fmt(invoice.amount_received)}`,
+    `Balance Due: ₹${fmt(invoice.outstanding_balance)}`,
+    ``,
+    `Download Invoice:`,
+    signedPdfUrl || "(Please attach downloaded PDF)",
+    ``,
+    `Thank you for choosing ${CONTACT_INFO.businessName}.`,
+  ].join("\n");
+}
+
+export function buildCustomerInvoiceWhatsappUrl(invoice, _formattedTotal, signedPdfUrl = "") {
+  const target = normalizePhoneForWhatsapp(invoice?.guest_phone);
+  if (!target) return "";
+  const message = buildCustomerInvoiceWhatsappMessage(invoice, signedPdfUrl);
+  return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildInvoiceMailtoFallbackUrl(invoice) {
+  const subject = encodeURIComponent(
+    `Your Stay Invoice | ${CONTACT_INFO.businessName} | ${invoice.invoice_number}`
+  );
+  const body = encodeURIComponent(
+    [
+      `Dear ${invoice.guest_name},`,
+      ``,
+      `Please find your billing summary from ${CONTACT_INFO.businessName}:`,
+      `Invoice Number: ${invoice.invoice_number}`,
+      `Room Type: ${invoice.room_type_name}`,
+      `Check-in: ${invoice.check_in}`,
+      `Check-out: ${invoice.check_out}`,
+      `Grand Total: ₹${Number(invoice.grand_total || 0).toFixed(2)}`,
+      `Amount Paid: ₹${Number(invoice.amount_received || 0).toFixed(2)}`,
+      `Balance Due: ₹${Number(invoice.outstanding_balance || 0).toFixed(2)}`,
+      ``,
+      `Warm Regards,`,
+      `${CONTACT_INFO.businessName}`,
+      `Email: ${CONTACT_INFO.email} | WhatsApp: ${CONTACT_INFO.whatsappDisplay}`,
+    ].join("\n")
+  );
+  return `mailto:${invoice.guest_email}?subject=${subject}&body=${body}`;
 }
 
 export async function dispatchBookingPdf({

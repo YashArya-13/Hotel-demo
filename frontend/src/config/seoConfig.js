@@ -1,35 +1,27 @@
-export const DEFAULT_SITE_URL = "https://mulberryhomestay.vercel.app";
+import {
+  CONTACT_INFO,
+  DEFAULT_SITE_URL,
+  normalizeSiteUrl,
+  getWebsiteUrl,
+} from "./contactConfig.js";
 
-export function normalizeSiteUrl(rawUrl) {
-  const candidate = String(rawUrl || DEFAULT_SITE_URL).trim();
-  const clean = candidate.replace(/\/+$/, "");
-  if (/^https?:\/\/[^/\s]+/i.test(clean)) {
-    return clean;
-  }
-  return DEFAULT_SITE_URL;
-}
+export { DEFAULT_SITE_URL, normalizeSiteUrl };
 
 export function getConfiguredSiteUrl() {
-  const envUrl =
-    typeof import.meta !== "undefined" && import.meta.env
-      ? import.meta.env.VITE_SITE_URL
-      : typeof process !== "undefined" && process.env
-      ? process.env.VITE_SITE_URL
-      : "";
-  return normalizeSiteUrl(envUrl);
+  return getWebsiteUrl();
 }
 
 export const PROPERTY_SEO = {
-  name: "Mulberry Homestay",
-  legalName: "Mulberry Homestay & Private Reserve",
-  streetAddress: "Devi Mandir Road, Bail Pokhra",
-  addressLocality: "Ramnagar",
-  addressRegion: "Uttarakhand",
-  postalCode: "263140",
-  addressCountry: "IN",
-  telephone: "+91-94109-84384",
-  email: "concierge@mulberryhotel.com",
-  googleMapsUrl: "https://maps.app.goo.gl/umSJAxr55ZLZPE649?g_st=ac",
+  name: CONTACT_INFO.businessName,
+  legalName: CONTACT_INFO.legalName,
+  streetAddress: CONTACT_INFO.streetAddress,
+  addressLocality: CONTACT_INFO.addressLocality,
+  addressRegion: CONTACT_INFO.addressRegion,
+  postalCode: CONTACT_INFO.postalCode,
+  addressCountry: CONTACT_INFO.addressCountry,
+  telephone: "+91-8743037575",
+  email: CONTACT_INFO.email,
+  googleMapsUrl: CONTACT_INFO.googleMapsUrl,
   priceRange: "₹800 – ₹7,000",
   numberOfRooms: 10,
 };

@@ -6,7 +6,7 @@ import { useRouter } from "../context/RouterContext";
 
 const INITIAL_MESSAGE = {
   sender: "concierge",
-  text: "Namaste from Mulberry Hotel & Private Reserve. Tell me how many guests are traveling, your dates, or ask about Corbett safaris and dining.",
+  text: "Namaste from Mulberry Homestays. Tell me how many guests are traveling, your dates, or ask about Corbett safaris and dining.",
   time: "Now",
   actions: [],
 };

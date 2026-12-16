@@ -258,10 +258,10 @@ export default function Home() {
                   </div>
                   <h3 className="font-serif fs-3 text-ink mb-3">Transparent Homestay Policy</h3>
                   <ul className="list-unstyled d-flex flex-column gap-2 small text-secondary-stone mb-4">
-                    <li>• Rates are per night / per person as mentioned.</li>
+                    <li>• Rates are per night / per person, inclusive of applicable taxes.</li>
                     <li>• Extra persons, food, and extra services may be charged additionally.</li>
                     <li>• Prior booking is recommended for parties, events, and conference room.</li>
-                    <li>• Government taxes (if applicable) are extra.</li>
+                    <li>• Direct confirmation via WhatsApp (+91 8743037575) or PDF folio.</li>
                   </ul>
                 </div>
                 <Link to="/gallery" className="btn-stone-outline w-100">

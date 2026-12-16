@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { MessageCircle, Phone, Calendar, X, ChevronUp, Sparkles, Compass, Bot } from "lucide-react";
 import { getOwnerWhatsappNumber } from "../services/hotelService";
+import { CONTACT_INFO } from "../config/contactConfig";
 import { useRouter } from "../context/RouterContext";
 
 export default function ConciergeWidget({ onOpenAiChat }) {
@@ -58,7 +59,7 @@ export default function ConciergeWidget({ onOpenAiChat }) {
             </button>
 
             <a
-              href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I would like to inquire about availability.")}`}
+              href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent(`Hello ${CONTACT_INFO.businessName}, I would like to inquire about availability.`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="concierge-popover-item"
@@ -66,14 +67,14 @@ export default function ConciergeWidget({ onOpenAiChat }) {
               <MessageCircle size={16} style={{ color: "#1e7e45" }} className="flex-shrink-0" />
               <div>
                 <div className="small fw-medium">WhatsApp Owner</div>
-                <div className="x-small text-muted-stone">Direct message</div>
+                <div className="x-small text-muted-stone">{CONTACT_INFO.whatsappDisplay}</div>
               </div>
             </a>
 
-            <a href="tel:+919548814363" className="concierge-popover-item">
+            <a href={CONTACT_INFO.telUrl} className="concierge-popover-item">
               <Phone size={16} className="text-accent flex-shrink-0" />
               <div>
-                <div className="small fw-medium">+91 95488 14363</div>
+                <div className="small fw-medium">{CONTACT_INFO.phoneDisplay}</div>
                 <div className="x-small text-muted-stone">Call front desk</div>
               </div>
             </a>
