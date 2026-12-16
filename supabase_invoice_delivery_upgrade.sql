@@ -43,11 +43,24 @@ CREATE TABLE IF NOT EXISTS public.invoice_delivery_logs (
     status TEXT NOT NULL CHECK (status IN ('sent', 'link_generated', 'failed')),
     provider TEXT NOT NULL DEFAULT '',
     provider_message_id TEXT NOT NULL DEFAULT '',
+    accepted_recipients JSONB NOT NULL DEFAULT '[]'::JSONB,
+    rejected_recipients JSONB NOT NULL DEFAULT '[]'::JSONB,
+    smtp_response TEXT NOT NULL DEFAULT '',
     signed_url_expires_at TIMESTAMPTZ,
     error_message TEXT NOT NULL DEFAULT '',
     sent_by UUID,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Non-destructive column additions if invoice_delivery_logs already exists
+ALTER TABLE public.invoice_delivery_logs
+ADD COLUMN IF NOT EXISTS accepted_recipients JSONB NOT NULL DEFAULT '[]'::JSONB;
+
+ALTER TABLE public.invoice_delivery_logs
+ADD COLUMN IF NOT EXISTS rejected_recipients JSONB NOT NULL DEFAULT '[]'::JSONB;
+
+ALTER TABLE public.invoice_delivery_logs
+ADD COLUMN IF NOT EXISTS smtp_response TEXT NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_invoice_delivery_logs_invoice_id
 ON public.invoice_delivery_logs(invoice_id, created_at DESC);

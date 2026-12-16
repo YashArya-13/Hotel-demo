@@ -109,137 +109,245 @@ async function verifyTurnstileToken(token, ip) {
   return { verified: true, required: true };
 }
 
-function buildBookingEmailHtml({ booking, formattedTotal }) {
-  const statusLabel = booking.status || "Pending Confirmation";
-  const servicesText = booking.extras?.length ? booking.extras.join(", ") : "Standard Check-in";
-  const websiteUrl = process.env.VITE_SITE_URL || "https://mulberryhomestay.vercel.app";
-
-  return `
-    <div style="font-family: Georgia, serif; color: #1c2620; background: #fbf9f3; padding: 28px; max-width: 640px; margin: auto; border: 1px solid #b68c43;">
-      <div style="background: #1f3327; color: #fbf9f3; padding: 20px 24px; border-bottom: 3px solid #b68c43;">
-        <h2 style="margin: 0 0 4px; letter-spacing: 1.5px; color: #fbf9f3;">MULBERRY HOMESTAYS</h2>
-        <p style="margin: 0; font-family: Arial, sans-serif; font-size: 11px; color: #e0c690;">${OFFICIAL_LOCATION}</p>
-      </div>
-      <div style="padding: 24px; background: #ffffff; border: 1px solid #e5e0d6;">
-        <p style="font-family: Arial, sans-serif; font-size: 14px;">Dear <strong>${booking.guest_name}</strong>,</p>
-        <p style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6;">
-          Thank you for your reservation enquiry at ${OFFICIAL_BUSINESS_NAME}. Your reservation PDF is attached to this email.
-        </p>
-        <div style="background: #344a3b; color: #fbf9f3; font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; padding: 10px 14px; margin: 16px 0;">
-          Status: ${statusLabel} &nbsp;|&nbsp; Reference: ${booking.reference || `#${booking.id}`}
-        </div>
-        <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 13px; margin: 12px 0; border: 1px solid #e5e0d6;">
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Room / Option</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${booking.room_type_name}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Check-In</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${booking.check_in} (10:00 AM)</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Check-Out</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${booking.check_out} (11:00 AM)</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Duration &amp; Guests</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${booking.nights} night(s) · ${booking.guests} guest(s)</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Selected Services</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${servicesText}</td></tr>
-          <tr><td style="padding: 8px 12px; font-weight: bold;">Estimated Total (Inclusive of Taxes)</td><td style="padding: 8px 12px;">${formattedTotal || `INR ${booking.estimated_total}`}</td></tr>
-        </table>
-        <p style="font-family: Arial, sans-serif; font-size: 12px; color: #556159; margin-top: 16px;">
-          All displayed prices are inclusive of applicable taxes.<br/>
-          WhatsApp: ${OFFICIAL_PHONE_DISPLAY} &nbsp;|&nbsp; Email: ${OFFICIAL_EMAIL} &nbsp;|&nbsp; ${websiteUrl}
-        </p>
-      </div>
-    </div>
-  `;
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
-function buildInvoiceEmailHtml({ invoice }) {
-  const isTaxInvoice = Boolean(
-    invoice.is_gst_registered && invoice.gstin_snapshot && invoice.document_type === "TAX_INVOICE"
-  );
-  const titleLabel = isTaxInvoice ? "Tax Invoice" : "Billing Receipt";
-  const websiteUrl = process.env.VITE_SITE_URL || "https://mulberryhomestay.vercel.app";
+function buildBookingEmailContent({ booking, formattedTotal }) {
+  const statusLabel = booking.status || "Pending Confirmation";
+  const servicesText = booking.extras?.length ? booking.extras.join(", ") : "Standard Check-in";
+  const refCode = booking.reference || `#${booking.id}`;
+  const totalLabel = formattedTotal || `₹${Number(booking.estimated_total || 0).toLocaleString("en-IN")}`;
 
+  const textBody = [
+    `Dear ${booking.guest_name},`,
+    ``,
+    `Thank you for your reservation request at ${OFFICIAL_BUSINESS_NAME}. Please find your reservation folio attached as a PDF document.`,
+    ``,
+    `Booking Reference: ${refCode}`,
+    `Status: ${statusLabel}`,
+    `Room / Option: ${booking.room_type_name}`,
+    `Check-in: ${booking.check_in}`,
+    `Check-out: ${booking.check_out}`,
+    `Duration & Guests: ${booking.nights} night(s), ${booking.guests} guest(s)`,
+    `Selected Services: ${servicesText}`,
+    `Estimated Total (Inclusive of Taxes): ${totalLabel}`,
+    ``,
+    `If you need any assistance or wish to update your arrival details, please reply directly to this email.`,
+    ``,
+    `Warm regards,`,
+    `${OFFICIAL_BUSINESS_NAME}`,
+    `${OFFICIAL_LOCATION}`,
+    `Email: ${OFFICIAL_EMAIL}`,
+    `Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}`,
+  ].join("\n");
+
+  const htmlBody = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reservation Summary - ${escapeHtml(refCode)}</title>
+</head>
+<body style="margin: 0; padding: 20px 12px; background-color: #fbf9f3; font-family: Arial, Helvetica, sans-serif; color: #1c2620;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #d7cfc0;">
+    <tr>
+      <td style="background-color: #1f3327; padding: 20px 24px; border-bottom: 3px solid #b68c43;">
+        <h1 style="margin: 0 0 4px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: normal; color: #fbf9f3;">
+          ${OFFICIAL_BUSINESS_NAME}
+        </h1>
+        <p style="margin: 0; font-size: 12px; color: #e0c690;">${OFFICIAL_LOCATION}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 24px; font-size: 14px; line-height: 1.6;">
+        <p style="margin: 0 0 14px 0;">Dear ${escapeHtml(booking.guest_name)},</p>
+        <p style="margin: 0 0 18px 0;">
+          Thank you for your reservation request at ${OFFICIAL_BUSINESS_NAME}. Please find your reservation summary attached as a PDF document.
+        </p>
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; border: 1px solid #e5e0d6; font-size: 13px; margin: 0 0 18px 0;">
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; width: 42%; background-color: #faf7f0;">Booking Reference</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(refCode)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Status</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(statusLabel)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Room / Option</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(booking.room_type_name)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Stay Dates</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(booking.check_in)} to ${escapeHtml(booking.check_out)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Duration &amp; Guests</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(booking.nights)} night(s), ${escapeHtml(booking.guests)} guest(s)</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Selected Services</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(servicesText)}</td></tr>
+          <tr><td style="padding: 9px 12px; font-weight: bold; background-color: #faf7f0;">Estimated Total (Incl. Taxes)</td><td style="padding: 9px 12px; font-weight: bold;">${escapeHtml(totalLabel)}</td></tr>
+        </table>
+        <p style="margin: 0; font-size: 13px; color: #46544a;">
+          Warm regards,<br />
+          <strong>${OFFICIAL_BUSINESS_NAME}</strong><br />
+          ${OFFICIAL_LOCATION}<br />
+          Email: ${OFFICIAL_EMAIL} | Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { textBody, htmlBody };
+}
+
+function buildInvoiceEmailContent({ invoice }) {
   const fmt = (n) =>
-    `INR ${(Number(n) || 0).toLocaleString("en-IN", {
+    `₹${(Number(n) || 0).toLocaleString("en-IN", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
+  const refCode = invoice.booking_reference || `#${invoice.booking_id}`;
 
-  return `
-    <div style="font-family: Georgia, serif; color: #1c2620; background: #fbf9f3; padding: 28px; max-width: 640px; margin: auto; border: 1px solid #b68c43;">
-      <div style="background: #1f3327; color: #fbf9f3; padding: 20px 24px; border-bottom: 3px solid #b68c43;">
-        <h2 style="margin: 0 0 4px; letter-spacing: 1.5px; color: #fbf9f3;">MULBERRY HOMESTAYS</h2>
-        <p style="margin: 0; font-family: Arial, sans-serif; font-size: 11px; color: #e0c690;">${OFFICIAL_LOCATION}</p>
-      </div>
-      <div style="padding: 24px; background: #ffffff; border: 1px solid #e5e0d6;">
-        <p style="font-family: Arial, sans-serif; font-size: 14px;">Dear <strong>${invoice.guest_name}</strong>,</p>
-        <p style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6;">
-          Please find attached your official ${titleLabel} (<strong>${invoice.invoice_number}</strong>) from ${OFFICIAL_BUSINESS_NAME}.
+  const textBody = [
+    `Dear ${invoice.guest_name},`,
+    ``,
+    `Thank you for staying with ${OFFICIAL_BUSINESS_NAME}. Please find your invoice attached as a PDF document.`,
+    ``,
+    `Booking Reference: ${refCode}`,
+    `Invoice Number: ${invoice.invoice_number}`,
+    `Room Type: ${invoice.room_type_name}`,
+    `Check-in: ${invoice.check_in}`,
+    `Check-out: ${invoice.check_out}`,
+    `Grand Total: ${fmt(invoice.grand_total)}`,
+    `Amount Paid: ${fmt(invoice.amount_received)}`,
+    `Balance Due: ${fmt(invoice.outstanding_balance)}`,
+    `Payment Status: ${invoice.payment_status || "Pending"}`,
+    ``,
+    `Warm regards,`,
+    `${OFFICIAL_BUSINESS_NAME}`,
+    `${OFFICIAL_LOCATION}`,
+    `Email: ${OFFICIAL_EMAIL}`,
+    `Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}`,
+  ].join("\n");
+
+  const htmlBody = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Stay Invoice - ${escapeHtml(invoice.invoice_number)}</title>
+</head>
+<body style="margin: 0; padding: 20px 12px; background-color: #fbf9f3; font-family: Arial, Helvetica, sans-serif; color: #1c2620;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #d7cfc0;">
+    <tr>
+      <td style="background-color: #1f3327; padding: 20px 24px; border-bottom: 3px solid #b68c43;">
+        <h1 style="margin: 0 0 4px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: normal; color: #fbf9f3;">
+          ${OFFICIAL_BUSINESS_NAME}
+        </h1>
+        <p style="margin: 0; font-size: 12px; color: #e0c690;">${OFFICIAL_LOCATION}</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 24px; font-size: 14px; line-height: 1.6;">
+        <p style="margin: 0 0 14px 0;">Dear ${escapeHtml(invoice.guest_name)},</p>
+        <p style="margin: 0 0 18px 0;">
+          Thank you for staying with ${OFFICIAL_BUSINESS_NAME}. Please find your invoice attached as a PDF document.
         </p>
-        <div style="background: #344a3b; color: #fbf9f3; font-family: Arial, sans-serif; font-size: 12px; font-weight: bold; padding: 10px 14px; margin: 16px 0;">
-          ${titleLabel}: ${invoice.invoice_number} &nbsp;|&nbsp; Booking Ref: ${invoice.booking_reference || `#${invoice.booking_id}`}
-        </div>
-        <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 13px; margin: 12px 0; border: 1px solid #e5e0d6;">
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Stay Dates</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${invoice.check_in} to ${invoice.check_out}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Room / Package</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${invoice.room_type_name}${invoice.assigned_room_number ? ` (Room ${invoice.assigned_room_number})` : ""}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Grand Total (Inclusive)</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;"><strong>${fmt(invoice.grand_total)}</strong></td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Amount Received</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${fmt(invoice.amount_received)}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Outstanding Balance</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;"><strong>${fmt(invoice.outstanding_balance)}</strong></td></tr>
-          <tr><td style="padding: 8px 12px; font-weight: bold;">Payment Status</td><td style="padding: 8px 12px;">${invoice.payment_status} (${invoice.payment_method || "Pay on Arrival"})</td></tr>
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; border: 1px solid #e5e0d6; font-size: 13px; margin: 0 0 18px 0;">
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; width: 42%; background-color: #faf7f0;">Booking Reference</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(refCode)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Invoice Number</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(invoice.invoice_number)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Room Type</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(invoice.room_type_name)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Stay Dates</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(invoice.check_in)} to ${escapeHtml(invoice.check_out)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Grand Total</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold;">${fmt(invoice.grand_total)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Amount Paid</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${fmt(invoice.amount_received)}</td></tr>
+          <tr><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Balance Due</td><td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold;">${fmt(invoice.outstanding_balance)}</td></tr>
+          <tr><td style="padding: 9px 12px; font-weight: bold; background-color: #faf7f0;">Payment Status</td><td style="padding: 9px 12px;">${escapeHtml(invoice.payment_status || "Pending")}</td></tr>
         </table>
-        <p style="font-family: Arial, sans-serif; font-size: 12px; color: #556159; margin-top: 16px;">
-          Warm regards,<br/>
-          ${OFFICIAL_BUSINESS_NAME}<br/>
-          WhatsApp: ${OFFICIAL_PHONE_DISPLAY} &nbsp;|&nbsp; Email: ${OFFICIAL_EMAIL}<br/>
-          ${websiteUrl}
+        <p style="margin: 0; font-size: 13px; color: #46544a;">
+          Warm regards,<br />
+          <strong>${OFFICIAL_BUSINESS_NAME}</strong><br />
+          ${OFFICIAL_LOCATION}<br />
+          Email: ${OFFICIAL_EMAIL} | Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}
         </p>
-      </div>
-    </div>
-  `;
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return { textBody, htmlBody };
 }
 
 async function sendEmailWithPdf({
   toEmail,
   subject,
+  textBody,
   htmlBody,
   pdfBase64,
   filename,
 }) {
-  const ownerEmail = process.env.OWNER_EMAIL || process.env.SMTP_USER || OFFICIAL_EMAIL;
-  const fromEmail = process.env.FROM_EMAIL || process.env.SMTP_USER || OFFICIAL_EMAIL;
-  const replyToEmail = process.env.REPLY_TO_EMAIL || OFFICIAL_EMAIL;
-
   const rawPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "").trim();
   const smtpHost = (process.env.SMTP_HOST || "smtp.gmail.com").trim();
+  const smtpPort = Number(process.env.SMTP_PORT || 465);
   const smtpUser = (process.env.SMTP_USER || process.env.GMAIL_USER || "").trim();
   const smtpPass = smtpHost.includes("gmail.com") ? rawPass.replace(/\s+/g, "") : rawPass;
 
   if (smtpUser && smtpPass) {
+    const senderEmail = smtpHost.includes("gmail.com")
+      ? smtpUser
+      : (process.env.FROM_EMAIL || smtpUser || OFFICIAL_EMAIL).trim();
+    const replyToEmail = (process.env.REPLY_TO_EMAIL || senderEmail || OFFICIAL_EMAIL).trim();
+
     const transporter = nodemailer.createTransport({
       host: smtpHost,
-      port: Number(process.env.SMTP_PORT || 465),
-      secure: Number(process.env.SMTP_PORT || 465) === 465,
+      port: smtpPort,
+      secure: smtpPort === 465,
       auth: {
         user: smtpUser,
         pass: smtpPass,
       },
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 20000,
     });
 
-    await transporter.sendMail({
-      from: `"${OFFICIAL_BUSINESS_NAME}" <${fromEmail}>`,
-      replyTo: replyToEmail,
+    const info = await transporter.sendMail({
+      from: { name: OFFICIAL_BUSINESS_NAME, address: senderEmail },
+      replyTo: { name: OFFICIAL_BUSINESS_NAME, address: replyToEmail },
       to: toEmail,
-      cc: ownerEmail && ownerEmail !== toEmail ? ownerEmail : undefined,
+      envelope: { from: senderEmail, to: toEmail },
       subject,
+      text: textBody,
       html: htmlBody,
       attachments: [
         {
           filename,
           content: Buffer.from(pdfBase64, "base64"),
           contentType: "application/pdf",
+          contentDisposition: "attachment",
         },
       ],
     });
 
-    return { sent: true, provider: "smtp" };
+    const accepted = Array.isArray(info?.accepted) ? info.accepted.map(String) : [];
+    const rejected = Array.isArray(info?.rejected) ? info.rejected.map(String) : [];
+    if (rejected.length > 0 || !accepted.some((a) => a.toLowerCase() === toEmail.toLowerCase())) {
+      return {
+        sent: false,
+        provider: "smtp",
+        messageId: info?.messageId || "",
+        accepted,
+        rejected,
+        reason: `SMTP relay did not accept recipient (${rejected.join(", ") || info?.response || "rejected"}).`,
+      };
+    }
+
+    return {
+      sent: true,
+      smtpAccepted: true,
+      provider: "smtp",
+      messageId: info?.messageId || "",
+      accepted,
+      rejected,
+    };
   }
 
   if (process.env.RESEND_API_KEY) {
-    const recipients = [toEmail];
-    if (ownerEmail && ownerEmail !== toEmail) recipients.push(ownerEmail);
+    const fromEmail = (process.env.FROM_EMAIL || OFFICIAL_EMAIL).trim();
+    const replyToEmail = (process.env.REPLY_TO_EMAIL || OFFICIAL_EMAIL).trim();
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -248,10 +356,11 @@ async function sendEmailWithPdf({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: fromEmail,
+        from: `${OFFICIAL_BUSINESS_NAME} <${fromEmail}>`,
         reply_to: replyToEmail,
-        to: recipients,
+        to: [toEmail],
         subject,
+        text: textBody,
         html: htmlBody,
         attachments: [{ filename, content: pdfBase64 }],
       }),
@@ -260,7 +369,8 @@ async function sendEmailWithPdf({
     if (!res.ok) {
       return { sent: false, reason: await res.text() };
     }
-    return { sent: true, provider: "resend" };
+    const data = await res.json().catch(() => ({}));
+    return { sent: true, provider: "resend", messageId: data?.id || "", accepted: [toEmail], rejected: [] };
   }
 
   return { sent: false, reason: "not_configured" };
@@ -352,11 +462,12 @@ export default async function handler(req, res) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(targetEmail)) {
         return res.status(400).json({ error: "Invalid guest email address on invoice." });
       }
-      const isTax = Boolean(invoice.is_gst_registered && invoice.gstin_snapshot && invoice.document_type === "TAX_INVOICE");
+      const { textBody, htmlBody } = buildInvoiceEmailContent({ invoice });
       const emailResult = await sendEmailWithPdf({
         toEmail: targetEmail,
-        subject: `${OFFICIAL_BUSINESS_NAME} ${isTax ? "Tax Invoice" : "Billing Receipt"} ${invoice.invoice_number} — ${invoice.payment_status}`,
-        htmlBody: buildInvoiceEmailHtml({ invoice }),
+        subject: `Your Stay Invoice - ${OFFICIAL_BUSINESS_NAME} - ${invoice.invoice_number}`,
+        textBody,
+        htmlBody,
         pdfBase64,
         filename,
       }).catch((err) => ({ sent: false, reason: err.message }));
@@ -388,12 +499,14 @@ export default async function handler(req, res) {
     }
 
     const caption = `${OFFICIAL_BUSINESS_NAME} Reservation ${booking.reference || `#${booking.id}`} (${booking.status || "Pending Confirmation"}) · ${booking.room_type_name} (${booking.check_in} to ${booking.check_out}) · Total: ${formattedTotal || `INR ${booking.estimated_total}`}`;
+    const bookingEmail = buildBookingEmailContent({ booking, formattedTotal });
 
     const [emailResult, whatsappResult] = await Promise.all([
       sendEmailWithPdf({
         toEmail: booking.email,
-        subject: `${OFFICIAL_BUSINESS_NAME} Reservation ${booking.reference || `#${booking.id}`} — ${booking.status || "Pending Confirmation"}`,
-        htmlBody: buildBookingEmailHtml({ booking, formattedTotal }),
+        subject: `Your Reservation Folio - ${OFFICIAL_BUSINESS_NAME} - ${booking.reference || `#${booking.id}`}`,
+        textBody: bookingEmail.textBody,
+        htmlBody: bookingEmail.htmlBody,
         pdfBase64,
         filename,
       }).catch((err) => ({

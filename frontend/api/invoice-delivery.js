@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 const OFFICIAL_BUSINESS_NAME = "Mulberry Homestays";
 const OFFICIAL_EMAIL = "mulberryhomestay33@gmail.com";
 const OFFICIAL_PHONE_DISPLAY = "+91 8743037575";
-const OFFICIAL_ADDRESS_SHORT = "Bailpokhra, Ramnagar, Nainital, Uttarakhand";
+const OFFICIAL_ADDRESS_FULL = "Devi Mandir Road, Bailpokhra, Ramnagar, Nainital, Uttarakhand 263140";
 const SIGNED_URL_TTL_SECONDS = Math.max(
   300,
   Math.min(3600, Number(process.env.INVOICE_SIGNED_URL_TTL_SECONDS || 900))
@@ -12,9 +12,11 @@ const SIGNED_URL_TTL_SECONDS = Math.max(
 const MAX_PDF_BASE64_CHARS = 3_500_000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 30;
+const EMAIL_DUPLICATE_COOLDOWN_MS = 60 * 1000;
 
 const rateBucket = new Map();
 const idempotencyCache = new Map();
+const recentInvoiceEmailCache = new Map();
 
 function getClientIp(req) {
   const forwarded = req.headers["x-forwarded-for"];
@@ -90,18 +92,21 @@ export function formatAmountPlain(value) {
 
 export function buildInvoiceEmailContent(record) {
   const invoiceNumber = record.invoice_number;
+  const bookingRef = record.booking_reference || `#${record.booking_id}`;
+  const paymentStatus = record.payment_status || "Pending";
   const totalFormatted = formatAmountPlain(record.grand_total);
   const paidFormatted = formatAmountPlain(record.amount_received);
   const balanceFormatted = formatAmountPlain(record.outstanding_balance);
 
-  const subject = `Your Stay Invoice | ${OFFICIAL_BUSINESS_NAME} | ${invoiceNumber}`;
+  const subject = `Your Stay Invoice - ${OFFICIAL_BUSINESS_NAME} - ${invoiceNumber}`;
 
   const textBody = [
     `Dear ${record.guest_name},`,
     ``,
-    `Thank you for choosing ${OFFICIAL_BUSINESS_NAME}.`,
-    `Please find attached your billing invoice for your stay with us.`,
+    `Thank you for staying with ${OFFICIAL_BUSINESS_NAME}.`,
+    `Please find attached your invoice PDF (Mulberry-Invoice-${String(invoiceNumber).replace(/[^a-zA-Z0-9_-]/g, "")}.pdf) with your stay details summarized below.`,
     ``,
+    `Booking Reference: ${bookingRef}`,
     `Invoice Number: ${invoiceNumber}`,
     `Room Type: ${record.room_type_name}`,
     `Check-in: ${record.check_in}`,
@@ -109,14 +114,15 @@ export function buildInvoiceEmailContent(record) {
     `Grand Total: ₹${totalFormatted}`,
     `Amount Paid: ₹${paidFormatted}`,
     `Balance Due: ₹${balanceFormatted}`,
+    `Payment Status: ${paymentStatus}`,
     ``,
-    `We look forward to welcoming you again.`,
+    `If you have any questions about this billing statement, please reply directly to this email.`,
     ``,
-    `Warm Regards,`,
+    `Warm regards,`,
     `${OFFICIAL_BUSINESS_NAME}`,
-    `${OFFICIAL_ADDRESS_SHORT}`,
+    `${OFFICIAL_ADDRESS_FULL}`,
     `Email: ${OFFICIAL_EMAIL}`,
-    `WhatsApp: ${OFFICIAL_PHONE_DISPLAY}`,
+    `Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}`,
   ].join("\n");
 
   const escapeHtml = (str) =>
@@ -126,35 +132,79 @@ export function buildInvoiceEmailContent(record) {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
-  const htmlBody = `
-    <div style="font-family: Georgia, serif; color: #1c2620; background: #fbf9f3; padding: 24px; max-width: 620px; margin: auto; border: 1px solid #b68c43;">
-      <div style="background: #1f3327; color: #fbf9f3; padding: 18px 22px; border-bottom: 3px solid #b68c43;">
-        <h2 style="margin: 0 0 4px; letter-spacing: 1.2px; color: #fbf9f3;">MULBERRY HOMESTAYS</h2>
-        <p style="margin: 0; font-family: Arial, sans-serif; font-size: 11px; color: #e0c690;">${OFFICIAL_ADDRESS_SHORT}</p>
-      </div>
-      <div style="padding: 22px; background: #ffffff; border: 1px solid #e5e0d6; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6;">
-        <p>Dear <strong>${escapeHtml(record.guest_name)}</strong>,</p>
-        <p>Thank you for choosing ${OFFICIAL_BUSINESS_NAME}.<br/>Please find attached your billing invoice for your stay with us.</p>
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0; border: 1px solid #e5e0d6;">
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Invoice Number</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${escapeHtml(invoiceNumber)}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Room Type</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${escapeHtml(record.room_type_name)}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Check-in</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${escapeHtml(record.check_in)}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Check-out</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">${escapeHtml(record.check_out)}</td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Grand Total</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;"><strong>₹${totalFormatted}</strong></td></tr>
-          <tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-weight: bold;">Amount Paid</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee;">₹${paidFormatted}</td></tr>
-          <tr><td style="padding: 8px 12px; font-weight: bold;">Balance Due</td><td style="padding: 8px 12px;"><strong>₹${balanceFormatted}</strong></td></tr>
-        </table>
-        <p>We look forward to welcoming you again.</p>
-        <p style="font-size: 12px; color: #556159; margin-top: 18px;">
-          Warm Regards,<br/>
-          <strong>${OFFICIAL_BUSINESS_NAME}</strong><br/>
-          ${OFFICIAL_ADDRESS_SHORT}<br/>
-          Email: ${OFFICIAL_EMAIL}<br/>
-          WhatsApp: ${OFFICIAL_PHONE_DISPLAY}
+  const htmlBody = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin: 0; padding: 20px 12px; background-color: #fbf9f3; font-family: Arial, Helvetica, sans-serif; color: #1c2620;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #d7cfc0;">
+    <tr>
+      <td style="background-color: #1f3327; padding: 20px 24px; border-bottom: 3px solid #b68c43;">
+        <h1 style="margin: 0 0 4px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: normal; color: #fbf9f3;">
+          ${OFFICIAL_BUSINESS_NAME}
+        </h1>
+        <p style="margin: 0; font-size: 12px; color: #e0c690;">
+          ${OFFICIAL_ADDRESS_FULL}
         </p>
-      </div>
-    </div>
-  `;
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 24px; font-size: 14px; line-height: 1.6; color: #1c2620;">
+        <p style="margin: 0 0 14px 0;">Dear ${escapeHtml(record.guest_name)},</p>
+        <p style="margin: 0 0 18px 0;">
+          Thank you for staying with ${OFFICIAL_BUSINESS_NAME}. Please find your invoice attached to this email as a PDF document.
+        </p>
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; border: 1px solid #e5e0d6; font-size: 13px; margin: 0 0 18px 0;">
+          <tr>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; width: 42%; background-color: #faf7f0;">Booking Reference</td>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(bookingRef)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Invoice Number</td>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(invoiceNumber)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Room Type</td>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(record.room_type_name)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Stay Dates</td>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(record.check_in)} to ${escapeHtml(record.check_out)}</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Grand Total</td>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold;">₹${totalFormatted}</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Amount Paid</td>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">₹${paidFormatted}</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Balance Due</td>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold;">₹${balanceFormatted}</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; font-weight: bold; background-color: #faf7f0;">Payment Status</td>
+            <td style="padding: 9px 12px;">${escapeHtml(paymentStatus)}</td>
+          </tr>
+        </table>
+        <p style="margin: 0 0 18px 0;">
+          If you need any assistance regarding this invoice or your stay, please reply directly to this email.
+        </p>
+        <p style="margin: 0; font-size: 13px; color: #46544a;">
+          Warm regards,<br />
+          <strong>${OFFICIAL_BUSINESS_NAME}</strong><br />
+          ${OFFICIAL_ADDRESS_FULL}<br />
+          Email: ${OFFICIAL_EMAIL} | Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
   return { subject, textBody, htmlBody };
 }
@@ -342,28 +392,40 @@ async function sendViaGmailApiOAuth({ toEmail, subject, textBody, htmlBody, pdfB
 }
 
 async function sendViaGmailSmtp({ toEmail, subject, textBody, htmlBody, pdfBase64, filename }) {
-  const user = (process.env.GMAIL_USER || process.env.SMTP_USER || "").trim();
+  const user = (process.env.SMTP_USER || process.env.GMAIL_USER || "").trim();
   const host = (process.env.SMTP_HOST || "smtp.gmail.com").trim();
-  const rawPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || "").trim();
+  const rawPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "").trim();
   const pass = host.includes("gmail.com") ? rawPass.replace(/\s+/g, "") : rawPass;
   if (!user || !pass) {
     return null;
   }
 
   const port = Number(process.env.SMTP_PORT || 465);
-  const fromEmail = (process.env.FROM_EMAIL || user || OFFICIAL_EMAIL).trim();
+  const secure = port === 465;
+  // For Gmail SMTP deliverability, always align From address with the authenticated SMTP account
+  const authenticatedFromEmail = host.includes("gmail.com")
+    ? user
+    : (process.env.FROM_EMAIL || user || OFFICIAL_EMAIL).trim();
+  const replyToEmail = (process.env.REPLY_TO_EMAIL || authenticatedFromEmail || OFFICIAL_EMAIL).trim();
 
   const transporter = nodemailer.createTransport({
     host,
     port,
-    secure: port === 465,
+    secure,
     auth: { user, pass },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
   });
 
   const info = await transporter.sendMail({
-    from: `"${OFFICIAL_BUSINESS_NAME}" <${fromEmail}>`,
-    replyTo: OFFICIAL_EMAIL,
+    from: { name: OFFICIAL_BUSINESS_NAME, address: authenticatedFromEmail },
+    replyTo: { name: OFFICIAL_BUSINESS_NAME, address: replyToEmail },
     to: toEmail,
+    envelope: {
+      from: authenticatedFromEmail,
+      to: toEmail,
+    },
     subject,
     text: textBody,
     html: htmlBody,
@@ -372,13 +434,35 @@ async function sendViaGmailSmtp({ toEmail, subject, textBody, htmlBody, pdfBase6
         filename,
         content: Buffer.from(pdfBase64, "base64"),
         contentType: "application/pdf",
+        contentDisposition: "attachment",
       },
     ],
   });
 
+  const accepted = Array.isArray(info?.accepted) ? info.accepted.map(String) : [];
+  const rejected = Array.isArray(info?.rejected) ? info.rejected.map(String) : [];
+  const smtpResponse = String(info?.response || "");
+
+  if (
+    rejected.length > 0 ||
+    !accepted.some((addr) => addr.toLowerCase() === toEmail.toLowerCase())
+  ) {
+    const rejectErr = new Error(
+      `SMTP relay did not accept recipient ${toEmail}. Rejected: ${rejected.join(", ") || "unknown"} (${smtpResponse})`
+    );
+    rejectErr.accepted = accepted;
+    rejectErr.rejected = rejected;
+    rejectErr.smtpResponse = smtpResponse;
+    rejectErr.messageId = info?.messageId || "";
+    throw rejectErr;
+  }
+
   return {
     provider: "gmail_smtp",
     messageId: info?.messageId || "",
+    accepted,
+    rejected,
+    smtpResponse,
   };
 }
 
@@ -534,7 +618,11 @@ async function sendViaWhatsappCloudApi({
 
 async function logDelivery(supabaseAdmin, entry) {
   try {
-    await supabaseAdmin.from("invoice_delivery_logs").insert(entry);
+    const { error } = await supabaseAdmin.from("invoice_delivery_logs").insert(entry);
+    if (error && /accepted_recipients|rejected_recipients|smtp_response/i.test(error.message || "")) {
+      const { accepted_recipients, rejected_recipients, smtp_response, ...fallbackEntry } = entry;
+      await supabaseAdmin.from("invoice_delivery_logs").insert(fallbackEntry);
+    }
   } catch {
     // Non-blocking if migration table was not added yet
   }
@@ -664,6 +752,37 @@ export default async function handler(req, res) {
       });
     }
 
+    const dedupeKey = `${authoritativeRecord.id}:${recipientEmail.toLowerCase()}`;
+    const lastSentAt = recentInvoiceEmailCache.get(dedupeKey);
+    if (lastSentAt && Date.now() - lastSentAt < EMAIL_DUPLICATE_COOLDOWN_MS) {
+      return res.status(409).json({
+        sent: false,
+        error: `Duplicate request prevented: invoice ${authoritativeRecord.invoice_number} was already submitted to ${recipientEmail} within the last 60 seconds.`,
+        recipient: recipientEmail,
+        invoiceNumber: authoritativeRecord.invoice_number,
+      });
+    }
+
+    const cutoffIso = new Date(Date.now() - EMAIL_DUPLICATE_COOLDOWN_MS).toISOString();
+    const { data: recentDbSend } = await supabaseAdmin
+      .from("invoice_delivery_logs")
+      .select("id, created_at")
+      .eq("invoice_id", authoritativeRecord.id)
+      .eq("channel", "email")
+      .eq("recipient", recipientEmail)
+      .eq("status", "sent")
+      .gte("created_at", cutoffIso)
+      .limit(1);
+
+    if (Array.isArray(recentDbSend) && recentDbSend.length > 0) {
+      return res.status(409).json({
+        sent: false,
+        error: `Duplicate submission blocked: invoice ${authoritativeRecord.invoice_number} was recently sent to ${recipientEmail}. Wait 60 seconds before retrying.`,
+        recipient: recipientEmail,
+        invoiceNumber: authoritativeRecord.invoice_number,
+      });
+    }
+
     const { subject, textBody, htmlBody } = buildInvoiceEmailContent(authoritativeRecord);
 
     try {
@@ -676,7 +795,13 @@ export default async function handler(req, res) {
         filename,
       });
 
+      const acceptedList = result.accepted || [recipientEmail];
+      const rejectedList = result.rejected || [];
+      const smtpResp = result.smtpResponse || "";
       const nowIso = new Date().toISOString();
+
+      recentInvoiceEmailCache.set(dedupeKey, Date.now());
+
       await supabaseAdmin
         .from("invoices")
         .update({
@@ -698,17 +823,26 @@ export default async function handler(req, res) {
         status: "sent",
         provider: result.provider,
         provider_message_id: result.messageId || "",
+        accepted_recipients: acceptedList,
+        rejected_recipients: rejectedList,
+        smtp_response: smtpResp,
         error_message: "",
         sent_by: staffAuth.user.id,
       });
 
       const responseBody = {
         sent: true,
+        smtpAccepted: true,
+        deliveryStage: "smtp_accepted",
         provider: result.provider,
         messageId: result.messageId || "",
+        accepted: acceptedList,
+        rejected: rejectedList,
+        smtpResponse: smtpResp,
         recipient: recipientEmail,
         invoiceNumber: authoritativeRecord.invoice_number,
         filename,
+        note: "Message accepted by Gmail SMTP relay with PDF attachment. Recipient inbox vs. spam placement depends on Gmail/recipient authentication checks.",
       };
       if (idempotencyKey) {
         idempotencyCache.set(`${action}:${invoiceId}:${idempotencyKey}`, {
@@ -740,15 +874,21 @@ export default async function handler(req, res) {
         recipient: recipientEmail,
         delivery_mode: "direct_attachment",
         status: "failed",
-        provider: "gmail",
-        provider_message_id: "",
+        provider: "gmail_smtp",
+        provider_message_id: err?.messageId || "",
+        accepted_recipients: err?.accepted || [],
+        rejected_recipients: err?.rejected || [],
+        smtp_response: err?.smtpResponse || "",
         error_message: errorMsg,
         sent_by: staffAuth.user.id,
       });
 
       return res.status(statusCode).json({
         sent: false,
+        smtpAccepted: false,
         error: errorMsg,
+        accepted: err?.accepted || [],
+        rejected: err?.rejected || [],
         recipient: recipientEmail,
         invoiceNumber: authoritativeRecord.invoice_number,
       });

@@ -758,11 +758,15 @@ export async function dispatchInvoicePdf({ invoice, invoiceId, pdfBase64, idempo
     if (res.ok && json?.sent) {
       return {
         sent: true,
-        provider: json.provider || "gmail",
+        smtpAccepted: Boolean(json.smtpAccepted),
+        provider: json.provider || "gmail_smtp",
         messageId: json.messageId || "",
+        accepted: Array.isArray(json.accepted) ? json.accepted : [],
+        rejected: Array.isArray(json.rejected) ? json.rejected : [],
         recipient: json.recipient || invoice?.guest_email || "",
         invoiceNumber: json.invoiceNumber || invoice?.invoice_number || "",
         filename: json.filename || "",
+        note: json.note || "",
       };
     }
     return {

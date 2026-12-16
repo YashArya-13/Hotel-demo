@@ -781,11 +781,12 @@ export default function AdminPage() {
       });
 
       if (res.sent) {
-        const msg = `Invoice PDF emailed directly to ${res.recipient || inv.guest_email}.`;
+        const msg = `Invoice submitted via ${res.provider || "SMTP"} for ${res.recipient || inv.guest_email} (accepted by SMTP relay).`;
         const detail = [
-          res.provider ? `Provider: ${res.provider}` : null,
-          res.messageId ? `Message ID: ${res.messageId}` : null,
+          res.accepted?.length ? `Accepted: ${res.accepted.join(", ")}` : null,
+          res.messageId ? `SMTP Message ID: ${res.messageId}` : null,
           `Attachment: ${res.filename || pdf.filename}`,
+          "Note: SMTP relay accepted the message; inbox vs. spam placement depends on recipient filtering.",
         ]
           .filter(Boolean)
           .join(" · ");
