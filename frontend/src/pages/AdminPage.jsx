@@ -38,6 +38,21 @@ const STATUS_BADGE = {
 const PAYMENT_METHODS = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
 const PAYMENT_STATUSES = ["Paid", "Pending", "Failed", "Refunded"];
 
+const DEFAULT_HOMESTAY_ROOMS = [
+  { room_type_id: 1, room_number: "1BHK-101", operational_status: "active" },
+  { room_type_id: 1, room_number: "1BHK-102", operational_status: "active" },
+  { room_type_id: 2, room_number: "2BHK-201", operational_status: "active" },
+  { room_type_id: 3, room_number: "AC-103", operational_status: "active" },
+  { room_type_id: 3, room_number: "AC-104", operational_status: "active" },
+  { room_type_id: 4, room_number: "NONAC-105", operational_status: "active" },
+  { room_type_id: 4, room_number: "NONAC-106", operational_status: "active" },
+  { room_type_id: 5, room_number: "BASIC-107", operational_status: "active" },
+  { room_type_id: 6, room_number: "BED-A", operational_status: "active" },
+  { room_type_id: 6, room_number: "BED-B", operational_status: "active" },
+  { room_type_id: 6, room_number: "BED-C", operational_status: "active" },
+  { room_type_id: 6, room_number: "BED-D", operational_status: "active" },
+];
+
 export default function AdminPage() {
   const { formatPrice } = useCurrency();
 
@@ -290,21 +305,76 @@ export default function AdminPage() {
     setSession(null);
   }
 
+  const findAvailableMatchingRoom = (booking) => {
+    const matching = physicalRooms.filter(
+      (r) =>
+        Number(r.room_type_id) === Number(booking.room_type_id) &&
+        r.operational_status === "active"
+    );
+    if (matching.length === 0) return { room: null, hasInventory: false };
+
+    const freeRoom = matching.find((candidate) => {
+      const hasOverlap = bookings.some(
+        (other) =>
+          other.id !== booking.id &&
+          Number(other.room_id) === Number(candidate.id) &&
+          (other.status === "Confirmed" || other.status === "Checked In") &&
+          other.check_in < booking.check_out &&
+          other.check_out > booking.check_in
+      );
+      return !hasOverlap;
+    });
+
+    return { room: freeRoom || null, hasInventory: true };
+  };
+
+  async function handleQuickSeedRooms() {
+    if (!supabase || !isAdmin) return;
+    try {
+      const existingNumbers = new Set(
+        physicalRooms.map((r) => String(r.room_number).toUpperCase())
+      );
+      const toInsert = DEFAULT_HOMESTAY_ROOMS.filter(
+        (r) => !existingNumbers.has(r.room_number.toUpperCase())
+      );
+
+      if (toInsert.length === 0) {
+        showToast("success", "Default homestay rooms are already configured.");
+        return;
+      }
+
+      const { error } = await supabase.from("rooms").insert(toInsert);
+      if (error) throw error;
+      showToast(
+        "success",
+        `Added ${toInsert.length} active rooms & beds. You can now confirm bookings immediately.`
+      );
+      await fetchDashboardData();
+    } catch (err) {
+      showToast("error", err.message || "Could not add default rooms.");
+    }
+  }
+
   async function handleBookingTransition(booking, nextStatus) {
     if (!supabase) return;
     const isServicesOnly = !booking.room_type_id;
-    const assignedRoomId = isServicesOnly
+    let assignedRoomId = isServicesOnly
       ? null
       : roomDrafts[booking.id]
       ? Number(roomDrafts[booking.id])
       : null;
 
     if (!isServicesOnly && (nextStatus === "Confirmed" || nextStatus === "Checked In") && !assignedRoomId) {
-      showToast(
-        "error",
-        "Assign an active physical room matching this room type before confirming or checking in."
-      );
-      return;
+      const { room: autoRoom, hasInventory } = findAvailableMatchingRoom(booking);
+      if (autoRoom) {
+        assignedRoomId = Number(autoRoom.id);
+      } else if (hasInventory) {
+        showToast(
+          "error",
+          `All active physical rooms for ${booking.room_type_name} are already occupied on ${booking.check_in}–${booking.check_out}.`
+        );
+        return;
+      }
     }
 
     try {
@@ -317,10 +387,25 @@ export default function AdminPage() {
         .eq("id", booking.id);
 
       if (error) throw error;
-      showToast("success", `Booking ${booking.reference} updated to ${nextStatus}.`);
+      showToast(
+        "success",
+        assignedRoomId
+          ? `Booking ${booking.reference} updated to ${nextStatus} (Room assigned).`
+          : `Booking ${booking.reference} updated to ${nextStatus}.`
+      );
       await fetchDashboardData();
     } catch (err) {
-      showToast("error", err.message || "Booking status update rejected by database rules.");
+      const msg = err?.message || "Booking status update rejected by database rules.";
+      if (msg.toLowerCase().includes("assign a room before confirmation")) {
+        showToast(
+          "error",
+          isAdmin
+            ? "No room could be assigned yet. Click 'Quick-Add Default Rooms' above or assign a room in the Rooms tab."
+            : "No active physical rooms exist for this room type yet. Ask Admin to click 'Quick-Add Default Rooms' in /admin."
+        );
+      } else {
+        showToast("error", msg);
+      }
     }
   }
 
@@ -760,11 +845,22 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
               </div>
 
               {physicalRooms.filter((r) => r.operational_status === "active").length === 0 && (
-                <div className="p-3 mb-3 rounded bg-warning-subtle text-warning-emphasis x-small">
-                  No active physical rooms exist yet in <code>public.rooms</code>.{" "}
-                  {isAdmin
-                    ? "Open the Rooms tab above to add room numbers (e.g., 101, 102) before confirming reservations."
-                    : "Ask the hotel Admin to add room numbers in the Rooms tab before confirming bookings."}
+                <div className="p-3 mb-3 rounded bg-warning-subtle text-warning-emphasis x-small d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <span>
+                    No active physical rooms exist yet in <code>public.rooms</code>.{" "}
+                    {isAdmin
+                      ? "Click Quick-Add Default Rooms or add room numbers in the Rooms tab (otherwise Confirm requires supabase_rooms_and_confirm_fix.sql)."
+                      : "Ask the hotel Admin to add rooms in /admin before assigning room numbers."}
+                  </span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-dark text-nowrap"
+                      onClick={handleQuickSeedRooms}
+                    >
+                      <Plus size={13} /> Quick-Add Default Rooms
+                    </button>
+                  )}
                 </div>
               )}
 
