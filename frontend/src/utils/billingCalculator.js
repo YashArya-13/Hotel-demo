@@ -233,3 +233,64 @@ export function calculateInvoiceSummary({
     items: computedItems,
   };
 }
+
+export function summarizeChargesByCategory(items = []) {
+  let roomCharges = 0;
+  let foodCharges = 0;
+  let poolCharges = 0;
+  let additionalServiceCharges = 0;
+
+  for (const item of Array.isArray(items) ? items : []) {
+    const type = String(item.itemType ?? item.item_type ?? "").toLowerCase();
+    const desc = String(item.description || "").toLowerCase();
+    const amount = round2(
+      Number(item.totalAmount ?? item.total_amount) ||
+        (Number(item.quantity) || 1) *
+          (Number(item.unitRateInclusive ?? item.unit_rate_inclusive ?? item.rate) || 0)
+    );
+
+    if (type === "accommodation") {
+      roomCharges += amount;
+    } else if (type === "meal" || /\b(meal|breakfast|lunch|dinner|food|tea|snacks|thali)\b/.test(desc)) {
+      foodCharges += amount;
+    } else if (desc.includes("pool") || desc.includes("swim")) {
+      poolCharges += amount;
+    } else {
+      additionalServiceCharges += amount;
+    }
+  }
+
+  return {
+    roomCharges: round2(roomCharges),
+    foodCharges: round2(foodCharges),
+    poolCharges: round2(poolCharges),
+    additionalServiceCharges: round2(additionalServiceCharges),
+  };
+}
+
+export function validatePaymentCollection({
+  amount,
+  outstandingBalance,
+  paymentMethod,
+  paymentType,
+}) {
+  const num = round2(amount);
+  const outstanding = round2(outstandingBalance);
+
+  if (!num || num <= 0) {
+    return "Enter a valid positive payment amount greater than ₹0.";
+  }
+  if (outstanding <= 0) {
+    return "This reservation is already fully paid. No balance remains due.";
+  }
+  if (num > outstanding) {
+    return `Overpayment blocked: ₹${num.toLocaleString("en-IN")} exceeds the outstanding balance of ₹${outstanding.toLocaleString("en-IN")}.`;
+  }
+  if (!["Cash", "UPI", "Card", "Bank Transfer", "Online"].includes(paymentMethod)) {
+    return "Select a valid payment method (Cash, UPI, Card, or Bank Transfer).";
+  }
+  if (!["Advance", "Partial", "Final"].includes(paymentType)) {
+    return "Select a valid payment type (Advance, Partial, or Final).";
+  }
+  return null;
+}

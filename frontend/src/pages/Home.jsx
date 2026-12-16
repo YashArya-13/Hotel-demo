@@ -21,7 +21,6 @@ import {
   getOwnerWhatsappNumber,
   fetchRooms,
   fetchServices,
-  fetchApprovedReviews,
 } from "../services/hotelService";
 import { trackEvent } from "../utils/analytics";
 import { Link, useRouter } from "../context/RouterContext";
@@ -30,31 +29,13 @@ import Hero from "../components/Hero";
 import EstateStory from "../components/EstateStory";
 import RoomCard from "../components/RoomCard";
 import SuiteModal from "../components/SuiteModal";
-
-const DEFAULT_REVIEWS = [
-  {
-    guest: "Vikram & Radhika Singhania",
-    city: "New Delhi",
-    quote: "Spacious Family BHK with self-kitchen made our Corbett trip effortless and home-like.",
-  },
-  {
-    guest: "Alexander Wright",
-    city: "London, UK",
-    quote: "Spotless rooms, helpful owners, indoor swimming pool access, and smooth dawn safari pickups.",
-  },
-  {
-    guest: "Meera & Siddharth Mehta",
-    city: "Mumbai",
-    quote: "Fairy-lit terrace dining, transparent room tariffs, and warm home-style meals every day.",
-  },
-];
+import GuestReviewsSection from "../components/GuestReviewsSection";
 
 export default function Home() {
   const { navigate } = useRouter();
   const { formatPrice } = useCurrency();
   const [rooms, setRooms] = useState(ROOMS);
   const [services, setServices] = useState(SERVICE_CATALOG);
-  const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
   const [selectedSuite, setSelectedSuite] = useState(null);
 
   useEffect(() => {
@@ -62,21 +43,10 @@ export default function Home() {
     Promise.all([
       fetchRooms(ROOMS),
       fetchServices(SERVICE_CATALOG),
-      fetchApprovedReviews([]),
-    ]).then(([liveRooms, liveServices, liveReviews]) => {
+    ]).then(([liveRooms, liveServices]) => {
       if (!active) return;
       setRooms(liveRooms);
       setServices(liveServices);
-      if (Array.isArray(liveReviews) && liveReviews.length > 0) {
-        setReviews(
-          liveReviews.slice(0, 6).map((rev) => ({
-            id: rev.id,
-            guest: rev.guest_name,
-            city: `${rev.rating} ★ Verified Stay`,
-            quote: rev.comment,
-          }))
-        );
-      }
     });
     return () => {
       active = false;
@@ -369,23 +339,7 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-            <span className="eyebrow-label mb-0">Guest Impressions</span>
-            <span className="x-small text-muted-stone d-inline-flex align-items-center gap-1">
-              <Star size={14} fill="#B68C43" color="#B68C43" /> 4.9 / 5 Verified Stay Rating
-            </span>
-          </div>
-
-          <div className="row g-4 pb-5 mb-5 border-bottom" style={{ borderColor: "var(--line)" }}>
-            {reviews.map((rev) => (
-              <div className="col-md-4" key={rev.guest}>
-                <p className="font-serif fs-5 text-ink mb-2">&ldquo;{rev.quote}&rdquo;</p>
-                <div className="x-small text-muted-stone">
-                  <strong className="text-ink">{rev.guest}</strong> · {rev.city}
-                </div>
-              </div>
-            ))}
-          </div>
+          <GuestReviewsSection />
 
           <div className="p-4 p-md-5 rounded border bg-paper d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4" style={{ borderColor: "var(--line)" }}>
             <div>
@@ -424,6 +378,9 @@ export default function Home() {
               >
                 <MessageCircle size={14} /> Owner WhatsApp
               </a>
+              <Link to="/feedback" className="btn-stone-outline">
+                <Star size={14} /> Leave a Review
+              </Link>
               <Link to="/reserve" className="btn-espresso">
                 Reserve Stay <ArrowRight size={14} />
               </Link>

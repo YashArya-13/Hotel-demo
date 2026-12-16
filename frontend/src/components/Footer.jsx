@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MapPin, Phone, MessageCircle, Mail, Check, Shield, ExternalLink } from "lucide-react";
+import { MapPin, Phone, MessageCircle, Mail, Check, ExternalLink } from "lucide-react";
 import { getOwnerWhatsappNumber, subscribeNewsletter, HOTEL_INFO } from "../services/hotelService";
 import { CONTACT_INFO } from "../config/contactConfig";
 import { trackEvent } from "../utils/analytics";
@@ -98,12 +98,8 @@ export default function Footer() {
               <li><Link to="/experiences?tab=safaris" className="footer-item">Corbett Safari Permits</Link></li>
               <li><Link to="/experiences?tab=grounds" className="footer-item">Estate Grounds Map</Link></li>
               <li><Link to="/concierge" className="footer-item">AI Concierge &amp; FAQs</Link></li>
+              <li><Link to="/feedback" className="footer-item">Leave a Review</Link></li>
               <li><Link to="/reserve" className="footer-item">Direct Folio Voucher</Link></li>
-              <li>
-                <Link to="/admin" className="footer-item d-inline-flex align-items-center gap-1">
-                  <Shield size={12} /> Staff &amp; Owner Desk
-                </Link>
-              </li>
             </ul>
           </div>
 

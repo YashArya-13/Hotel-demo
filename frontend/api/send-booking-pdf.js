@@ -467,23 +467,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Missing or oversized PDF attachment." });
     }
 
-    // Mode 1: Official Invoice / Billing Receipt Email from Staff Console
-    if (documentKind === "invoice" && invoice) {
-      const targetEmail = String(invoice.guest_email || "").trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(targetEmail)) {
-        return res.status(400).json({ error: "Invalid guest email address on invoice." });
-      }
-      const { textBody, htmlBody } = buildInvoiceEmailContent({ invoice });
-      const emailResult = await sendEmailWithPdf({
-        toEmail: targetEmail,
-        subject: `Your Stay Invoice - ${OFFICIAL_BUSINESS_NAME} - ${invoice.invoice_number}`,
-        textBody,
-        htmlBody,
-        pdfBase64,
-        filename,
-      }).catch((err) => ({ sent: false, reason: err.message }));
-
-      return res.status(200).json({ email: emailResult });
+    // Mode 1: Deprecated unauthenticated invoice email path — enforce authenticated /api/invoice-delivery
+    if (documentKind === "invoice" || invoice) {
+      return res.status(401).json({
+        error: "Unauthorized: staff invoices must be dispatched via authenticated /api/invoice-delivery.",
+      });
     }
 
     // Mode 2: Public Booking Confirmation PDF

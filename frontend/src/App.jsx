@@ -16,6 +16,7 @@ const AttractionsPage = lazy(() => import("./pages/AttractionsPage"));
 const GalleryPage = lazy(() => import("./pages/GalleryPage"));
 const ReservePage = lazy(() => import("./pages/ReservePage"));
 const ConciergePage = lazy(() => import("./pages/ConciergePage"));
+const FeedbackPage = lazy(() => import("./pages/FeedbackPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const AiConciergeModal = lazy(() => import("./components/AiConciergeModal"));
 
@@ -86,6 +87,8 @@ function AppShell() {
         return <ReservePage />;
       case "/concierge":
         return <ConciergePage />;
+      case "/feedback":
+        return <FeedbackPage />;
       case "/admin":
         return <AdminPage />;
       case "/":

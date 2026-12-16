@@ -445,6 +445,87 @@ export async function fetchApprovedReviews(fallback = []) {
   }
 }
 
+export async function fetchPublishedGuestReviews() {
+  if (!isSupabaseConfigured || !supabase) return [];
+  try {
+    const { data, error } = await supabase.rpc("get_published_guest_reviews");
+    if (!error && Array.isArray(data)) {
+      return data;
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export async function validateFeedbackInvitationToken(token) {
+  if (!token) return { valid: false };
+  try {
+    const res = await fetch(`/api/guest-reviews?token=${encodeURIComponent(token)}`);
+    const json = await res.json().catch(() => ({}));
+    return { status: res.status, ...json };
+  } catch (err) {
+    return { valid: false, error: err?.message || "Unable to verify feedback link." };
+  }
+}
+
+export async function submitGuestFeedback(payload) {
+  try {
+    const res = await fetch("/api/guest-reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "submit",
+        ...payload,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json?.ok) {
+      return json;
+    }
+    throw new Error(json?.error || `Feedback submission failed (HTTP ${res.status}).`);
+  } catch (err) {
+    throw new Error(err?.message || "Unable to submit feedback right now.");
+  }
+}
+
+export async function sendFeedbackInvitationEmail(bookingId) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { sent: false, error: "Supabase is not configured." };
+  }
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      return { sent: false, error: "Staff authentication required." };
+    }
+
+    const res = await fetch("/api/guest-reviews", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        action: "send_invitation",
+        bookingId,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json?.sent) {
+      return json;
+    }
+    return {
+      sent: false,
+      error: json?.error || `Invitation API failed (HTTP ${res.status}).`,
+    };
+  } catch (err) {
+    return { sent: false, error: err?.message || "Network error sending feedback invite." };
+  }
+}
+
 export async function subscribeNewsletter(email) {
   const cleanEmail = String(email || "").trim().toLowerCase();
   if (!cleanEmail || cleanEmail.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) {

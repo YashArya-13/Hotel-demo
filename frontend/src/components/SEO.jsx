@@ -67,6 +67,13 @@ export default function SEO({
     upsertMetaTag("name", "keywords", finalKeywords);
     upsertMetaTag("name", "robots", finalRobots);
     upsertMetaTag("name", "googlebot", finalRobots);
+    if (noindex) {
+      upsertMetaTag("http-equiv", "Cache-Control", "no-store, no-cache, must-revalidate");
+      upsertMetaTag("http-equiv", "Pragma", "no-cache");
+    } else {
+      upsertMetaTag("http-equiv", "Cache-Control", "");
+      upsertMetaTag("http-equiv", "Pragma", "");
+    }
 
     const searchConsoleToken = (import.meta.env.VITE_GOOGLE_SITE_VERIFICATION || "").trim();
     if (searchConsoleToken) {

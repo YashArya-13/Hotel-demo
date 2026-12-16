@@ -131,6 +131,19 @@ export const ROUTE_SEO = {
     indexable: true,
     breadcrumb: "Concierge",
   },
+  "/feedback": {
+    title: "Guest Feedback & Stay Reviews | Mulberry Homestays Ramnagar",
+    description:
+      "Share your verified stay experience, room cleanliness, hospitality, and dining feedback for Mulberry Homestays in Bailpokhra, Ramnagar near Jim Corbett.",
+    keywords:
+      "Mulberry Homestays reviews, Bailpokhra Ramnagar guest feedback, verified Corbett homestay reviews",
+    image: "/images/homestay-exterior.webp",
+    robots: "index, follow",
+    priority: "0.7",
+    changefreq: "monthly",
+    indexable: true,
+    breadcrumb: "Guest Feedback",
+  },
   "/admin": {
     title: "Operations Console | Mulberry Homestay",
     description: "Private staff and owner operations portal for Mulberry Homestay.",

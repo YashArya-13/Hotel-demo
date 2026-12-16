@@ -23,6 +23,8 @@ function localVercelApiPlugin() {
           modulePath = "/api/invoice-delivery.js";
         } else if (pathname === "/api/send-booking-pdf") {
           modulePath = "/api/send-booking-pdf.js";
+        } else if (pathname === "/api/guest-reviews") {
+          modulePath = "/api/guest-reviews.js";
         } else {
           return next();
         }
@@ -42,8 +44,18 @@ function localVercelApiPlugin() {
             }
           }
 
+          let queryObj = {};
+          try {
+            const parsedUrl = new URL(req.url || "", "http://localhost");
+            queryObj = Object.fromEntries(parsedUrl.searchParams.entries());
+          } catch {
+            queryObj = {};
+          }
+
           const reqShim = {
             method: req.method,
+            url: req.url,
+            query: queryObj,
             headers: req.headers,
             socket: req.socket,
             body: parsedBody,

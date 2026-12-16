@@ -21,22 +21,36 @@ import {
   Eye,
   Trash2,
   Settings,
+  Lock,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../services/supabase";
 import {
-  ROOM_TYPES_FALLBACK,
-  buildCustomerWhatsappUrl,
-} from "../services/adminHelpers";
+  INACTIVITY_LOCK_MS,
+  readSessionNumber,
+  readSessionBool,
+  hasInactivityExpired,
+  isRecentAuthValid,
+  markStaffVerified,
+  touchStaffActivity,
+  lockStaffSessionStorage,
+  clearStaffSecurityMarkers,
+  STAFF_ACTIVITY_KEY,
+  STAFF_LOCKED_KEY,
+  STAFF_VERIFIED_KEY,
+} from "../utils/adminSessionSecurity";
+import { ROOM_TYPES_FALLBACK } from "../services/adminHelpers";
 import {
   SERVICE_CATALOG,
   dispatchInvoicePdf,
   prepareWhatsappInvoiceShare,
   canSharePdfFile,
+  sendFeedbackInvitationEmail,
 } from "../services/hotelService";
-import { generateBookingPdf } from "../utils/bookingPdf";
 import { generateInvoicePdf } from "../utils/invoicePdf";
 import { calculateInvoiceSummary } from "../utils/billingCalculator";
 import InvoicePreviewModal from "../components/InvoicePreviewModal";
+import UnifiedBillingModal from "../components/UnifiedBillingModal";
+import AdminGuestReviewsPanel from "../components/AdminGuestReviewsPanel";
 import { useCurrency } from "../context/CurrencyContext";
 import PageHeader from "../components/PageHeader";
 
@@ -47,9 +61,6 @@ const STATUS_BADGE = {
   Completed: "bg-secondary-subtle text-secondary-emphasis border-secondary-subtle",
   Cancelled: "bg-danger-subtle text-danger border-danger-subtle",
 };
-
-const PAYMENT_METHODS = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
-const PAYMENT_STATUSES = ["Paid", "Pending", "Failed", "Refunded"];
 
 const DEFAULT_HOMESTAY_ROOMS = [
   { room_type_id: 1, room_number: "101", operational_status: "active" },
@@ -70,6 +81,14 @@ export default function AdminPage() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [profile, setProfile] = useState(null);
+  const [isLocked, setIsLocked] = useState(false);
+  const [unlockPassword, setUnlockPassword] = useState("");
+  const [unlockError, setUnlockError] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [stepUpPrompt, setStepUpPrompt] = useState(null); // { label, onSuccess }
+  const [stepUpPassword, setStepUpPassword] = useState("");
+  const [stepUpError, setStepUpError] = useState("");
+  const [stepUpVerifying, setStepUpVerifying] = useState(false);
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
   const [loginError, setLoginError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
@@ -93,6 +112,9 @@ export default function AdminPage() {
     default_supply_type: "intra_state",
   });
   const [billingModalBooking, setBillingModalBooking] = useState(null);
+  const [billingBaselineJson, setBillingBaselineJson] = useState("");
+  const [invoiceRevisions, setInvoiceRevisions] = useState([]);
+  const [recordingPayment, setRecordingPayment] = useState(false);
   const [billingDraft, setBillingDraft] = useState({
     adults: 1,
     children: 0,
@@ -100,6 +122,7 @@ export default function AdminPage() {
     discount_amount: 0,
     supply_type: "intra_state",
     notes: "",
+    adjustment_reason: "",
     extraItems: [],
   });
   const [customLineForm, setCustomLineForm] = useState({
@@ -120,6 +143,10 @@ export default function AdminPage() {
   const [savingTaxSettings, setSavingTaxSettings] = useState(false);
 
   const [reviews, setReviews] = useState([]);
+  const [reviewModerationLogs, setReviewModerationLogs] = useState([]);
+  const [feedbackInvitations, setFeedbackInvitations] = useState([]);
+  const [reviewBusyId, setReviewBusyId] = useState(null);
+  const [invitingBookingId, setInvitingBookingId] = useState(null);
   const [auditLogs, setAuditLogs] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
   const [attractions, setAttractions] = useState([]);
@@ -140,16 +167,6 @@ export default function AdminPage() {
   // Per-booking selected room assignment draft
   const [roomDrafts, setRoomDrafts] = useState({});
 
-  // Payment modal state
-  const [paymentModalBooking, setPaymentModalBooking] = useState(null);
-  const [paymentForm, setPaymentForm] = useState({
-    amount: "",
-    payment_method: "UPI",
-    payment_type: "Final",
-    transaction_reference: "",
-    status: "Paid",
-  });
-
   // Add physical room state (Admin)
   const [newRoomForm, setNewRoomForm] = useState({
     room_number: "",
@@ -166,23 +183,87 @@ export default function AdminPage() {
     setFeedback({ type, message });
   };
 
-  const loadProfile = useCallback(async (user) => {
-    if (!supabase || !user) {
-      setProfile(null);
-      return;
-    }
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, full_name, role, is_active, created_at")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (error || !data) {
-      setProfile(null);
-      return;
-    }
-    setProfile(data);
+  const clearSensitiveAdminState = useCallback(() => {
+    setBookings([]);
+    setPhysicalRooms([]);
+    setNotifications([]);
+    setPayments([]);
+    setInvoices([]);
+    setReviews([]);
+    setReviewModerationLogs([]);
+    setFeedbackInvitations([]);
+    setAuditLogs([]);
+    setSubscribers([]);
+    setAttractions([]);
+    setRoomDrafts({});
+    setBillingModalBooking(null);
+    setBillingBaselineJson("");
+    setPreviewInvoice(null);
+    setInvoiceRevisions([]);
+    setWhatsappShareData(null);
+    setInvoiceDeliveryFeedback(null);
+    setStepUpPrompt(null);
+    setStepUpPassword("");
+    setUnlockPassword("");
+    setLoginForm((prev) => ({ ...prev, password: "" }));
+    setProfile(null);
+    setSession(null);
+    setIsLocked(false);
+    clearStaffSecurityMarkers();
   }, []);
+
+  const verifyAndLoadProfile = useCallback(
+    async (candidateSession) => {
+      if (!supabase || !candidateSession) {
+        clearSensitiveAdminState();
+        return;
+      }
+
+      // Live verification against Supabase Auth server (do not trust cached storage alone)
+      const { data: userData, error: userErr } = await supabase.auth.getUser();
+      const verifiedUser = userData?.user;
+      if (userErr || !verifiedUser) {
+        await supabase.auth.signOut().catch(() => {});
+        clearSensitiveAdminState();
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, role, is_active, created_at")
+        .eq("id", verifiedUser.id)
+        .maybeSingle();
+
+      if (
+        error ||
+        !data ||
+        !data.is_active ||
+        !["admin", "receptionist"].includes(data.role)
+      ) {
+        setProfile(data || null);
+        return;
+      }
+
+      setProfile(data);
+
+      // Evaluate 10-minute inactivity lock on mount / restore (public navigation cannot refresh this timer)
+      const lastAct = readSessionNumber(STAFF_ACTIVITY_KEY);
+      const lockedFlag = readSessionBool(STAFF_LOCKED_KEY);
+      const signInMs = verifiedUser.last_sign_in_at
+        ? new Date(verifiedUser.last_sign_in_at).getTime()
+        : 0;
+      const effectiveActivityMs = lastAct || signInMs;
+
+      if (lockedFlag || hasInactivityExpired(effectiveActivityMs)) {
+        lockStaffSessionStorage();
+        setIsLocked(true);
+      } else {
+        touchStaffActivity();
+        setIsLocked(false);
+      }
+    },
+    [clearSensitiveAdminState]
+  );
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -195,21 +276,40 @@ export default function AdminPage() {
       if (!mounted) return;
       const currentSession = data?.session || null;
       setSession(currentSession);
-      loadProfile(currentSession?.user).finally(() => {
+      verifyAndLoadProfile(currentSession).finally(() => {
         if (mounted) setAuthLoading(false);
       });
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "SIGNED_OUT" || !nextSession) {
+        clearSensitiveAdminState();
+        return;
+      }
       setSession(nextSession);
-      loadProfile(nextSession?.user);
+      verifyAndLoadProfile(nextSession);
     });
+
+    // Guard against browser Back/Forward Cache (BFCache) showing stale staff DOM after logout
+    const handlePageShow = (e) => {
+      if (e.persisted) {
+        supabase.auth.getSession().then(({ data }) => {
+          if (!data?.session) {
+            clearSensitiveAdminState();
+          } else {
+            verifyAndLoadProfile(data.session);
+          }
+        });
+      }
+    };
+    window.addEventListener("pageshow", handlePageShow);
 
     return () => {
       mounted = false;
       listener?.subscription?.unsubscribe();
+      window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [loadProfile]);
+  }, [verifyAndLoadProfile, clearSensitiveAdminState]);
 
   const fetchDashboardData = useCallback(async () => {
     if (!supabase || !isStaff) return;
@@ -224,6 +324,10 @@ export default function AdminPage() {
         paymentsRes,
         invoicesRes,
         billingSettingsRes,
+        guestReviewsRes,
+        moderationLogsRes,
+        feedbackInvitesRes,
+        revisionsRes,
       ] = await Promise.all([
         supabase
           .from("bookings")
@@ -262,6 +366,26 @@ export default function AdminPage() {
           .select("*")
           .eq("id", 1)
           .maybeSingle(),
+        supabase
+          .from("guest_reviews")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("review_moderation_logs")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(300),
+        supabase
+          .from("feedback_invitations")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200),
+        supabase
+          .from("invoice_revisions")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(300),
       ]);
 
       if (!bookingsRes.error && Array.isArray(bookingsRes.data)) {
@@ -288,19 +412,26 @@ export default function AdminPage() {
         setPayments(paymentsRes.data);
       }
       if (!invoicesRes.error && Array.isArray(invoicesRes.data)) {
-        setInvoices(invoicesRes.data);
+        setInvoices(invoicesRes.data.filter((inv) => !inv.is_superseded));
       }
       if (!billingSettingsRes.error && billingSettingsRes.data) {
         setBillingSettings(billingSettingsRes.data);
       }
+      if (!guestReviewsRes.error && Array.isArray(guestReviewsRes.data)) {
+        setReviews(guestReviewsRes.data);
+      }
+      if (!moderationLogsRes.error && Array.isArray(moderationLogsRes.data)) {
+        setReviewModerationLogs(moderationLogsRes.data);
+      }
+      if (!feedbackInvitesRes.error && Array.isArray(feedbackInvitesRes.data)) {
+        setFeedbackInvitations(feedbackInvitesRes.data);
+      }
+      if (!revisionsRes.error && Array.isArray(revisionsRes.data)) {
+        setInvoiceRevisions(revisionsRes.data);
+      }
 
       if (isAdmin) {
-        const [reviewsRes, logsRes, subsRes, attractionsRes] = await Promise.all([
-          supabase
-            .from("reviews")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .limit(100),
+        const [logsRes, subsRes, attractionsRes] = await Promise.all([
           supabase
             .from("audit_logs")
             .select("*")
@@ -317,7 +448,6 @@ export default function AdminPage() {
             .order("display_order", { ascending: true })
             .order("id", { ascending: true }),
         ]);
-        if (!reviewsRes.error && Array.isArray(reviewsRes.data)) setReviews(reviewsRes.data);
         if (!logsRes.error && Array.isArray(logsRes.data)) setAuditLogs(logsRes.data);
         if (!subsRes.error && Array.isArray(subsRes.data)) setSubscribers(subsRes.data);
         if (!attractionsRes.error && Array.isArray(attractionsRes.data)) setAttractions(attractionsRes.data);
@@ -330,7 +460,7 @@ export default function AdminPage() {
   }, [isStaff, isAdmin]);
 
   useEffect(() => {
-    if (!isStaff || !supabase) return;
+    if (!isStaff || isLocked || !supabase) return;
     fetchDashboardData();
 
     const channel = supabase
@@ -345,12 +475,71 @@ export default function AdminPage() {
         { event: "*", schema: "public", table: "notifications" },
         () => fetchDashboardData()
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "guest_reviews" },
+        () => fetchDashboardData()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "invoices" },
+        () => fetchDashboardData()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "payments" },
+        () => fetchDashboardData()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "invoice_revisions" },
+        () => fetchDashboardData()
+      )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [isStaff, fetchDashboardData]);
+  }, [isStaff, isLocked, fetchDashboardData]);
+
+  // Isolated 10-minute inactivity lock active ONLY while staff portal is mounted & unlocked
+  useEffect(() => {
+    if (!session || !isStaff || isLocked) return;
+
+    const triggerLock = () => {
+      lockStaffSessionStorage();
+      setBillingModalBooking(null);
+      setPreviewInvoice(null);
+      setStepUpPrompt(null);
+      setIsLocked(true);
+    };
+
+    const recordStaffInteraction = () => {
+      if (document.visibilityState === "visible") {
+        touchStaffActivity();
+      }
+    };
+
+    const verifyNotExpired = () => {
+      const lastAct = readSessionNumber(STAFF_ACTIVITY_KEY);
+      if (readSessionBool(STAFF_LOCKED_KEY) || hasInactivityExpired(lastAct)) {
+        triggerLock();
+      }
+    };
+
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"];
+    events.forEach((ev) => window.addEventListener(ev, recordStaffInteraction, { passive: true }));
+    window.addEventListener("focus", verifyNotExpired);
+    document.addEventListener("visibilitychange", verifyNotExpired);
+
+    const timer = window.setInterval(verifyNotExpired, 5000);
+    return () => {
+      events.forEach((ev) => window.removeEventListener(ev, recordStaffInteraction));
+      window.removeEventListener("focus", verifyNotExpired);
+      document.removeEventListener("visibilitychange", verifyNotExpired);
+      window.clearInterval(timer);
+    };
+  }, [session, isStaff, isLocked]);
 
   async function handleSignIn(e) {
     e.preventDefault();
@@ -358,11 +547,18 @@ export default function AdminPage() {
     setLoginError("");
     setSigningIn(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: loginForm.email.trim(),
         password: loginForm.password,
       });
       if (error) throw error;
+      markStaffVerified();
+      setIsLocked(false);
+      setLoginForm((prev) => ({ ...prev, password: "" }));
+      if (data?.session) {
+        setSession(data.session);
+        await verifyAndLoadProfile(data.session);
+      }
     } catch (err) {
       setLoginError(err.message || "Invalid staff credentials.");
     } finally {
@@ -370,11 +566,69 @@ export default function AdminPage() {
     }
   }
 
+  async function handleUnlockPortal(e) {
+    e.preventDefault();
+    if (!supabase || !session?.user?.email || unlocking) return;
+    setUnlockError("");
+    setUnlocking(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: session.user.email,
+        password: unlockPassword,
+      });
+      if (error) throw error;
+      markStaffVerified();
+      setUnlockPassword("");
+      setIsLocked(false);
+      await fetchDashboardData();
+    } catch (err) {
+      setUnlockError(err?.message || "Incorrect password. Reauthentication failed.");
+    } finally {
+      setUnlocking(false);
+    }
+  }
+
+  function requireRecentAuth(actionLabel, callback) {
+    if (isRecentAuthValid(readSessionNumber(STAFF_VERIFIED_KEY))) {
+      callback();
+      return;
+    }
+    setStepUpError("");
+    setStepUpPassword("");
+    setStepUpPrompt({ label: actionLabel, onSuccess: callback });
+  }
+
+  async function handleConfirmStepUp(e) {
+    e.preventDefault();
+    if (!supabase || !session?.user?.email || stepUpVerifying || !stepUpPrompt) return;
+    setStepUpError("");
+    setStepUpVerifying(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: session.user.email,
+        password: stepUpPassword,
+      });
+      if (error) throw error;
+      markStaffVerified();
+      const pendingFn = stepUpPrompt.onSuccess;
+      setStepUpPrompt(null);
+      setStepUpPassword("");
+      if (pendingFn) await pendingFn();
+    } catch (err) {
+      setStepUpError(err?.message || "Password verification failed.");
+    } finally {
+      setStepUpVerifying(false);
+    }
+  }
+
   async function handleSignOut() {
-    if (!supabase) return;
-    await supabase.auth.signOut();
-    setProfile(null);
-    setSession(null);
+    clearSensitiveAdminState();
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", "/admin");
+    }
   }
 
   const findAvailableMatchingRoom = (booking) => {
@@ -433,57 +687,67 @@ export default function AdminPage() {
   }
 
   async function handleBookingTransition(booking, nextStatus) {
-    if (!supabase) return;
-    const isServicesOnly = !booking.room_type_id;
-    let assignedRoomId = isServicesOnly
-      ? null
-      : roomDrafts[booking.id]
-      ? Number(roomDrafts[booking.id])
-      : null;
+    if (!supabase || !isStaff) return;
 
-    if (!isServicesOnly && (nextStatus === "Confirmed" || nextStatus === "Checked In") && !assignedRoomId) {
-      const { room: autoRoom, hasInventory } = findAvailableMatchingRoom(booking);
-      if (autoRoom) {
-        assignedRoomId = Number(autoRoom.id);
-      } else if (hasInventory) {
-        showToast(
-          "error",
-          `All active physical rooms for ${booking.room_type_name} are already occupied on ${booking.check_in}–${booking.check_out}.`
-        );
-        return;
+    const executeTransition = async () => {
+      const isServicesOnly = !booking.room_type_id;
+      let assignedRoomId = isServicesOnly
+        ? null
+        : roomDrafts[booking.id]
+        ? Number(roomDrafts[booking.id])
+        : null;
+
+      if (!isServicesOnly && (nextStatus === "Confirmed" || nextStatus === "Checked In") && !assignedRoomId) {
+        const { room: autoRoom, hasInventory } = findAvailableMatchingRoom(booking);
+        if (autoRoom) {
+          assignedRoomId = Number(autoRoom.id);
+        } else if (hasInventory) {
+          showToast(
+            "error",
+            `All active physical rooms for ${booking.room_type_name} are already occupied on ${booking.check_in}–${booking.check_out}.`
+          );
+          return;
+        }
       }
+
+      try {
+        const { error } = await supabase
+          .from("bookings")
+          .update({
+            status: nextStatus,
+            room_id: assignedRoomId,
+          })
+          .eq("id", booking.id);
+
+        if (error) throw error;
+        showToast(
+          "success",
+          assignedRoomId
+            ? `Booking ${booking.reference} updated to ${nextStatus} (Room assigned).`
+            : `Booking ${booking.reference} updated to ${nextStatus}.`
+        );
+        await fetchDashboardData();
+      } catch (err) {
+        const msg = err?.message || "Booking status update rejected by database rules.";
+        if (msg.toLowerCase().includes("assign a room before confirmation")) {
+          showToast(
+            "error",
+            isAdmin
+              ? "No room could be assigned yet. Click 'Quick-Add Default Rooms' above or assign a room in the Rooms tab."
+              : "No active physical rooms exist for this room type yet. Ask Admin to click 'Quick-Add Default Rooms' in /admin."
+          );
+        } else {
+          showToast("error", msg);
+        }
+      }
+    };
+
+    if (nextStatus === "Cancelled") {
+      requireRecentAuth(`Cancel booking ${booking.reference}`, executeTransition);
+      return;
     }
 
-    try {
-      const { error } = await supabase
-        .from("bookings")
-        .update({
-          status: nextStatus,
-          room_id: assignedRoomId,
-        })
-        .eq("id", booking.id);
-
-      if (error) throw error;
-      showToast(
-        "success",
-        assignedRoomId
-          ? `Booking ${booking.reference} updated to ${nextStatus} (Room assigned).`
-          : `Booking ${booking.reference} updated to ${nextStatus}.`
-      );
-      await fetchDashboardData();
-    } catch (err) {
-      const msg = err?.message || "Booking status update rejected by database rules.";
-      if (msg.toLowerCase().includes("assign a room before confirmation")) {
-        showToast(
-          "error",
-          isAdmin
-            ? "No room could be assigned yet. Click 'Quick-Add Default Rooms' above or assign a room in the Rooms tab."
-            : "No active physical rooms exist for this room type yet. Ask Admin to click 'Quick-Add Default Rooms' in /admin."
-        );
-      } else {
-        showToast("error", msg);
-      }
-    }
+    await executeTransition();
   }
 
   async function handleMarkNotificationRead(id) {
@@ -497,60 +761,114 @@ export default function AdminPage() {
     }
   }
 
-  async function handleSavePayment(e) {
-    e.preventDefault();
-    if (!supabase || !paymentModalBooking) return;
-    const numericAmount = Number(paymentForm.amount);
+  async function handleRecordUnifiedPayment({
+    bookingId,
+    amount,
+    payment_method,
+    payment_type,
+    transaction_reference,
+  }) {
+    if (!supabase || !isStaff || recordingPayment) return false;
+    const numericAmount = Number(amount);
     if (!numericAmount || numericAmount <= 0) {
       showToast("error", "Enter a valid positive payment amount.");
-      return;
+      return false;
     }
 
+    setRecordingPayment(true);
+    setInvoiceDeliveryFeedback(null);
     try {
-      const insertPayload = {
-        booking_id: paymentModalBooking.id,
-        amount: numericAmount,
-        payment_method: paymentForm.payment_method,
-        payment_type: paymentForm.payment_type || "Final",
-        transaction_reference: paymentForm.transaction_reference.trim() || null,
-        status: paymentForm.status,
-      };
-      let { error } = await supabase.from("payments").insert(insertPayload);
-      if (error && String(error.message || "").includes("payment_type")) {
-        // Fallback if payment_type column hasn't been migrated yet
-        delete insertPayload.payment_type;
-        const retry = await supabase.from("payments").insert(insertPayload);
-        error = retry.error;
-      }
-      if (error) throw error;
-      showToast(
-        "success",
-        `Payment of ${formatPrice(numericAmount)} logged for ${paymentModalBooking.reference}.`
-      );
-      setPaymentModalBooking(null);
-      setPaymentForm({
-        amount: "",
-        payment_method: "UPI",
-        payment_type: "Final",
-        transaction_reference: "",
-        status: "Paid",
+      const idempKey = `pay-${bookingId}-${Math.floor(Date.now() / 15000)}-${numericAmount}-${payment_method}`;
+      const { data, error } = await supabase.rpc("record_booking_payment", {
+        p_booking_id: bookingId,
+        p_amount: numericAmount,
+        p_payment_method: payment_method,
+        p_payment_type: payment_type || "Final",
+        p_transaction_reference: transaction_reference || "",
+        p_idempotency_key: idempKey,
       });
+
+      if (error && String(error.message || "").includes("Could not find the function")) {
+        // Fallback if supabase_unified_billing_upgrade.sql hasn't been executed yet
+        const insertPayload = {
+          booking_id: bookingId,
+          amount: numericAmount,
+          payment_method,
+          payment_type: payment_type || "Final",
+          transaction_reference: transaction_reference || null,
+          status: "Paid",
+        };
+        const retry = await supabase.from("payments").insert(insertPayload);
+        if (retry.error) throw retry.error;
+      } else if (error) {
+        throw error;
+      }
+
+      const msg = `Payment of ${formatPrice(numericAmount)} (${payment_method}) recorded and invoice balance synced.`;
+      setInvoiceDeliveryFeedback({ type: "success", message: msg });
+      showToast("success", msg);
       await fetchDashboardData();
+      if (data?.invoice) {
+        const linkedBk = bookings.find((bk) => Number(bk.id) === Number(bookingId));
+        setPreviewInvoice(null);
+        setBillingModalBooking((prev) => prev || linkedBk || null);
+      }
+      return true;
     } catch (err) {
-      showToast("error", err.message || "Could not record payment.");
+      const errMsg = err?.message || "Could not record payment.";
+      setInvoiceDeliveryFeedback({ type: "error", message: "Payment blocked.", detail: errMsg });
+      showToast("error", errMsg);
+      return false;
+    } finally {
+      setRecordingPayment(false);
     }
   }
 
+  function makeBillingSnapshotKey(draftObj) {
+    return JSON.stringify({
+      adults: Number(draftObj.adults) || 1,
+      children: Number(draftObj.children) || 0,
+      billing_address: String(draftObj.billing_address || "").trim(),
+      discount_amount: Number(draftObj.discount_amount) || 0,
+      supply_type: draftObj.supply_type || "intra_state",
+      notes: String(draftObj.notes || "").trim(),
+      extraItems: (draftObj.extraItems || []).map((ex) => ({
+        service_id: ex.service_id || "",
+        item_type: ex.item_type || "service",
+        description: ex.description || "",
+        quantity: Number(ex.quantity) || 1,
+        unit_rate_inclusive: Number(ex.unit_rate_inclusive) || 0,
+      })),
+    });
+  }
+
   function openBillingModalForBooking(booking) {
-    const prefilledServices = [];
-    if (Array.isArray(booking.extras)) {
+    const existingInv = invoices.find(
+      (i) => Number(i.booking_id) === Number(booking.id) && !i.is_superseded
+    );
+
+    let initialExtras = [];
+    if (existingInv && Array.isArray(existingInv.items)) {
+      initialExtras = existingInv.items
+        .filter((it) => it.item_type !== "accommodation")
+        .map((it) => ({
+          uid: `db-${it.id || Math.random().toString(36).slice(2, 7)}`,
+          service_id: "",
+          item_type: it.item_type || "service",
+          description: it.description,
+          quantity: Number(it.quantity) || 1,
+          unit_rate_inclusive: Number(it.unit_rate_inclusive) || 0,
+          gst_rate: Number(it.gst_rate ?? 5),
+          tax_treatment: it.tax_treatment || "taxable",
+        }));
+    } else if (Array.isArray(booking.extras)) {
       for (const extraLabel of booking.extras) {
         const matched = servicesCatalog.find(
           (s) => s.name === extraLabel || String(extraLabel).startsWith(s.name)
         );
         if (matched) {
           const isPerPerson = Boolean(matched.per_person ?? matched.perPerson);
-          prefilledServices.push({
+          initialExtras.push({
             uid: `${matched.id}-${Math.random().toString(36).slice(2, 6)}`,
             service_id: matched.id,
             item_type: "service",
@@ -564,16 +882,22 @@ export default function AdminPage() {
       }
     }
 
+    const nextDraft = {
+      adults: Number(existingInv?.adults ?? booking.adults) || Number(booking.guests) || 1,
+      children: Number(existingInv?.children ?? booking.children) || 0,
+      billing_address: existingInv?.billing_address ?? booking.billing_address ?? "",
+      discount_amount: Number(existingInv?.discount_amount ?? booking.discount_amount) || 0,
+      supply_type: existingInv?.supply_type || billingSettings.default_supply_type || "intra_state",
+      notes: existingInv?.notes || "",
+      adjustment_reason: "",
+      extraItems: initialExtras,
+    };
+
     setBillingModalBooking(booking);
-    setBillingDraft({
-      adults: Number(booking.adults) || Number(booking.guests) || 1,
-      children: Number(booking.children) || 0,
-      billing_address: booking.billing_address || "",
-      discount_amount: Number(booking.discount_amount) || 0,
-      supply_type: billingSettings.default_supply_type || "intra_state",
-      notes: "",
-      extraItems: prefilledServices,
-    });
+    setBillingDraft(nextDraft);
+    setBillingBaselineJson(existingInv ? makeBillingSnapshotKey(nextDraft) : "");
+    setInvoiceDeliveryFeedback(null);
+    setWhatsappShareData(null);
     setCustomLineForm({
       service_id: "",
       item_type: "service",
@@ -684,7 +1008,7 @@ export default function AdminPage() {
           tax_treatment: ex.tax_treatment || "taxable",
         }));
 
-        const { data, error } = await supabase.rpc("generate_booking_invoice", {
+        let { data, error } = await supabase.rpc("generate_booking_invoice", {
           p_booking_id: booking.id,
           p_extra_items: rpcExtra,
           p_discount_amount: Number(billingDraft.discount_amount) || 0,
@@ -693,14 +1017,34 @@ export default function AdminPage() {
           p_adults: Number(billingDraft.adults) || 1,
           p_children: Number(billingDraft.children) || 0,
           p_notes: billingDraft.notes.trim(),
+          p_adjustment_reason: String(billingDraft.adjustment_reason || "").trim(),
         });
+
+        // Graceful compatibility if 8-arg legacy RPC signature is still deployed
+        if (error && String(error.message || "").includes("p_adjustment_reason")) {
+          const retry = await supabase.rpc("generate_booking_invoice", {
+            p_booking_id: booking.id,
+            p_extra_items: rpcExtra,
+            p_discount_amount: Number(billingDraft.discount_amount) || 0,
+            p_supply_type: billingDraft.supply_type || "intra_state",
+            p_billing_address: billingDraft.billing_address.trim(),
+            p_adults: Number(billingDraft.adults) || 1,
+            p_children: Number(billingDraft.children) || 0,
+            p_notes: billingDraft.notes.trim(),
+          });
+          data = retry.data;
+          error = retry.error;
+        }
 
         if (!error && data) {
           finalizedInvoice = {
             ...data,
             booking_reference: booking.reference,
           };
-          showToast("success", `Invoice ${data.invoice_number} saved and ready.`);
+          setBillingBaselineJson(makeBillingSnapshotKey(billingDraft));
+          const msg = `Authoritative invoice ${data.invoice_number} (Rev ${data.revision_number || 1}) saved.`;
+          setInvoiceDeliveryFeedback({ type: "success", message: msg });
+          showToast("success", msg);
           await fetchDashboardData();
         } else if (error && !String(error.message || "").includes("Could not find the function")) {
           throw error;
@@ -708,57 +1052,18 @@ export default function AdminPage() {
       }
 
       if (!finalizedInvoice) {
-        // Local fallback preview if generate_booking_invoice SQL migration is pending
-        const invNum = `MH-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${booking.id}`;
-        finalizedInvoice = {
-          invoice_number: invNum,
-          booking_id: booking.id,
-          booking_reference: booking.reference,
-          guest_name: booking.guest_name,
-          guest_email: booking.email,
-          guest_phone: booking.phone,
-          billing_address: billingDraft.billing_address.trim(),
-          adults: Number(billingDraft.adults) || 1,
-          children: Number(billingDraft.children) || 0,
-          room_type_name: booking.room_type_name,
-          assigned_room_number: assignedRoom?.room_number || "",
-          check_in: booking.check_in,
-          check_out: booking.check_out,
-          nights: booking.nights,
-          booking_status: booking.status,
-          document_type: previewSummary.documentType,
-          is_gst_registered: previewSummary.isGstRegistered,
-          gstin_snapshot: previewSummary.gstinSnapshot,
-          supply_type: previewSummary.supplyType,
-          gross_inclusive_total: previewSummary.grossInclusiveTotal,
-          discount_amount: previewSummary.discountAmount,
-          total_taxable_value: previewSummary.totalTaxableValue,
-          cgst_amount: previewSummary.cgstAmount,
-          sgst_amount: previewSummary.sgstAmount,
-          igst_amount: previewSummary.igstAmount,
-          total_tax_amount: previewSummary.totalTaxAmount,
-          grand_total: previewSummary.grandTotal,
-          advance_payment: previewSummary.advancePayment,
-          amount_received: previewSummary.amountReceived,
-          outstanding_balance: previewSummary.outstandingBalance,
-          payment_method: previewSummary.paymentMethod,
-          payment_reference: previewSummary.paymentReference,
-          payment_status: previewSummary.paymentStatus,
-          notes: billingDraft.notes.trim(),
-          issued_at: new Date().toISOString(),
-          items: previewSummary.items,
-        };
         showToast(
-          "success",
-          `Generated ${finalizedInvoice.invoice_number} (run supabase_gst_billing_upgrade.sql to store permanently in PostgreSQL).`
+          "error",
+          "Run supabase_unified_billing_upgrade.sql in Supabase SQL Editor to persist authoritative invoices."
         );
+        return;
       }
-
-      setBillingModalBooking(null);
-      setInvoiceDeliveryFeedback(null);
-      setWhatsappShareData(null);
-      setPreviewInvoice(finalizedInvoice);
     } catch (err) {
+      setInvoiceDeliveryFeedback({
+        type: "error",
+        message: "Could not finalize invoice.",
+        detail: err.message,
+      });
       showToast("error", err.message || "Failed to generate invoice.");
     } finally {
       setGeneratingInvoice(false);
@@ -923,42 +1228,46 @@ export default function AdminPage() {
       showToast("error", "Enter your verified GSTIN before enabling GST-registered invoices.");
       return;
     }
-    setSavingTaxSettings(true);
-    try {
-      const { error } = await supabase
-        .from("billing_settings")
-        .update({
-          is_gst_registered: Boolean(billingSettings.is_gst_registered),
-          gstin: cleanGstin,
-          default_supply_type: billingSettings.default_supply_type || "intra_state",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", 1);
-      if (error) throw error;
-      showToast("success", "Billing & GST registration settings updated.");
-      await fetchDashboardData();
-    } catch (err) {
-      showToast("error", err.message || "Could not update billing settings.");
-    } finally {
-      setSavingTaxSettings(false);
-    }
+    requireRecentAuth("Update Business GST Registration & Tax Settings", async () => {
+      setSavingTaxSettings(true);
+      try {
+        const { error } = await supabase
+          .from("billing_settings")
+          .update({
+            is_gst_registered: Boolean(billingSettings.is_gst_registered),
+            gstin: cleanGstin,
+            default_supply_type: billingSettings.default_supply_type || "intra_state",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", 1);
+        if (error) throw error;
+        showToast("success", "Billing & GST registration settings updated.");
+        await fetchDashboardData();
+      } catch (err) {
+        showToast("error", err.message || "Could not update billing settings.");
+      } finally {
+        setSavingTaxSettings(false);
+      }
+    });
   }
 
   async function handleUpdateItemTaxRate(table, id, gstRate, taxTreatment) {
     if (!supabase || !isAdmin) return;
-    const { error } = await supabase
-      .from(table)
-      .update({
-        gst_rate: Number(gstRate) || 0,
-        tax_treatment: taxTreatment || "taxable",
-      })
-      .eq("id", id);
-    if (error) {
-      showToast("error", error.message);
-    } else {
-      showToast("success", "Updated configurable GST rate.");
-      fetchDashboardData();
-    }
+    requireRecentAuth("Update Item GST Tax Rate", async () => {
+      const { error } = await supabase
+        .from(table)
+        .update({
+          gst_rate: Number(gstRate) || 0,
+          tax_treatment: taxTreatment || "taxable",
+        })
+        .eq("id", id);
+      if (error) {
+        showToast("error", error.message);
+      } else {
+        showToast("success", "Updated configurable GST rate.");
+        fetchDashboardData();
+      }
+    });
   }
 
   async function handleAddPhysicalRoom(e) {
@@ -996,17 +1305,216 @@ export default function AdminPage() {
     }
   }
 
-  async function handleToggleReviewApproval(rev) {
+  async function logReviewModerationAction({
+    reviewId,
+    action,
+    previousStatus,
+    newStatus,
+    reason = "",
+    managementResponse = "",
+  }) {
+    if (!supabase || !reviewId) return;
+    await supabase.from("review_moderation_logs").insert({
+      review_id: reviewId,
+      action,
+      previous_status: previousStatus || "",
+      new_status: newStatus || "",
+      reason,
+      management_response: managementResponse,
+      acted_by: session?.user?.id || null,
+      actor_email: session?.user?.email || "",
+    });
+  }
+
+  async function handleApproveGuestReview(rev) {
+    if (!supabase || !isStaff) return;
+    if (!rev.publication_consent) {
+      showToast("error", "Cannot publish feedback without explicit guest publication consent.");
+      return;
+    }
+    setReviewBusyId(rev.id);
+    try {
+      const { error } = await supabase
+        .from("guest_reviews")
+        .update({ status: "approved", moderation_reason: "" })
+        .eq("id", rev.id);
+      if (error) throw error;
+      await logReviewModerationAction({
+        reviewId: rev.id,
+        action: "approved",
+        previousStatus: rev.status,
+        newStatus: "approved",
+      });
+      showToast("success", `Approved and published review by ${rev.display_name}.`);
+      await fetchDashboardData();
+    } catch (err) {
+      showToast("error", err.message || "Could not approve review.");
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleRejectGuestReview(rev, reason) {
+    if (!supabase || !isStaff) return;
+    setReviewBusyId(rev.id);
+    try {
+      const { error } = await supabase
+        .from("guest_reviews")
+        .update({ status: "rejected", is_featured: false, moderation_reason: reason })
+        .eq("id", rev.id);
+      if (error) throw error;
+      await logReviewModerationAction({
+        reviewId: rev.id,
+        action: "rejected",
+        previousStatus: rev.status,
+        newStatus: "rejected",
+        reason,
+      });
+      showToast("success", `Review by ${rev.guest_name} marked rejected.`);
+      await fetchDashboardData();
+    } catch (err) {
+      showToast("error", err.message || "Could not reject review.");
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleHideGuestReview(rev, reason = "") {
+    if (!supabase || !isStaff) return;
+    setReviewBusyId(rev.id);
+    try {
+      const { error } = await supabase
+        .from("guest_reviews")
+        .update({ status: "hidden", is_featured: false, moderation_reason: reason })
+        .eq("id", rev.id);
+      if (error) throw error;
+      await logReviewModerationAction({
+        reviewId: rev.id,
+        action: "hidden",
+        previousStatus: rev.status,
+        newStatus: "hidden",
+        reason,
+      });
+      showToast("success", `Hidden review by ${rev.display_name} from public view.`);
+      await fetchDashboardData();
+    } catch (err) {
+      showToast("error", err.message || "Could not hide review.");
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleRestoreGuestReview(rev) {
+    if (!supabase || !isStaff) return;
+    const nextStatus = rev.publication_consent ? "approved" : "pending";
+    setReviewBusyId(rev.id);
+    try {
+      const { error } = await supabase
+        .from("guest_reviews")
+        .update({ status: nextStatus, moderation_reason: "" })
+        .eq("id", rev.id);
+      if (error) throw error;
+      await logReviewModerationAction({
+        reviewId: rev.id,
+        action: "restored",
+        previousStatus: rev.status,
+        newStatus: nextStatus,
+      });
+      showToast("success", `Restored review by ${rev.display_name} to ${nextStatus}.`);
+      await fetchDashboardData();
+    } catch (err) {
+      showToast("error", err.message || "Could not restore review.");
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleToggleFeatureGuestReview(rev) {
+    if (!supabase || !isStaff || rev.status !== "approved") return;
+    const nextFeatured = !rev.is_featured;
+    setReviewBusyId(rev.id);
+    try {
+      const { error } = await supabase
+        .from("guest_reviews")
+        .update({ is_featured: nextFeatured })
+        .eq("id", rev.id);
+      if (error) throw error;
+      await logReviewModerationAction({
+        reviewId: rev.id,
+        action: nextFeatured ? "featured" : "unfeatured",
+        previousStatus: rev.status,
+        newStatus: rev.status,
+      });
+      showToast("success", nextFeatured ? "Featured on homepage." : "Removed from featured.");
+      await fetchDashboardData();
+    } catch (err) {
+      showToast("error", err.message || "Could not toggle featured flag.");
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleSaveReviewResponse(rev, responseText) {
+    if (!supabase || !isStaff) return;
+    setReviewBusyId(rev.id);
+    try {
+      const { error } = await supabase
+        .from("guest_reviews")
+        .update({ management_response: responseText })
+        .eq("id", rev.id);
+      if (error) throw error;
+      await logReviewModerationAction({
+        reviewId: rev.id,
+        action: "responded",
+        previousStatus: rev.status,
+        newStatus: rev.status,
+        managementResponse: responseText,
+      });
+      showToast("success", `Management response saved for ${rev.display_name}.`);
+      await fetchDashboardData();
+    } catch (err) {
+      showToast("error", err.message || "Could not save response.");
+    } finally {
+      setReviewBusyId(null);
+    }
+  }
+
+  async function handleDeleteGuestReviewPermanent(rev) {
     if (!supabase || !isAdmin) return;
-    const { error } = await supabase
-      .from("reviews")
-      .update({ is_approved: !rev.is_approved })
-      .eq("id", rev.id);
-    if (error) {
-      showToast("error", error.message);
-    } else {
-      showToast("success", `Review by ${rev.guest_name} updated.`);
-      fetchDashboardData();
+    requireRecentAuth(`Permanently delete review by ${rev.guest_name}`, async () => {
+      setReviewBusyId(rev.id);
+      try {
+        const { error } = await supabase
+          .from("guest_reviews")
+          .delete()
+          .eq("id", rev.id);
+        if (error) throw error;
+        showToast("success", `Permanently deleted review from ${rev.guest_name}.`);
+        await fetchDashboardData();
+      } catch (err) {
+        showToast("error", err.message || "Only administrators can permanently delete reviews.");
+      } finally {
+        setReviewBusyId(null);
+      }
+    });
+  }
+
+  async function handleSendFeedbackInvitation(booking) {
+    if (invitingBookingId || booking.status !== "Completed") return;
+    setInvitingBookingId(booking.id);
+    try {
+      const res = await sendFeedbackInvitationEmail(booking.id);
+      if (res.sent) {
+        showToast(
+          "success",
+          `Feedback invitation submitted via ${res.provider} for ${res.recipient} (Message ID: ${res.messageId || "OK"}).`
+        );
+        await fetchDashboardData();
+      } else {
+        showToast("error", res.error || "Could not send feedback invitation.");
+      }
+    } finally {
+      setInvitingBookingId(null);
     }
   }
 
@@ -1206,11 +1714,10 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
         <div className="container" style={{ maxWidth: "600px" }}>
           <div className="p-4 p-md-5 rounded border bg-paper text-center" style={{ borderColor: "var(--line)" }}>
             <AlertCircle size={28} className="text-danger mb-2" />
-            <h3 className="font-serif text-ink mb-2">Staff Profile Not Found or Inactive</h3>
+            <h3 className="font-serif text-ink mb-2">Access Denied — Unauthorized Account</h3>
             <p className="small text-secondary-stone mb-4">
               Signed in as <strong>{session.user.email}</strong>, but no active{" "}
-              <code>admin</code> or <code>receptionist</code> row was found in{" "}
-              <code>public.profiles</code> for user ID <code>{session.user.id}</code>.
+              <code>admin</code> or <code>receptionist</code> role is authorized for this account.
             </p>
             <button type="button" onClick={handleSignOut} className="btn-stone-outline">
               <LogOut size={14} /> Sign Out
@@ -1221,13 +1728,68 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
     );
   }
 
+  if (isLocked) {
+    return (
+      <div>
+        <PageHeader
+          eyebrow="Session Security Lock"
+          title="Staff Portal"
+          highlight="Locked."
+          subtitle={`Automatically locked after ${Math.round(INACTIVITY_LOCK_MS / 60000)} minutes of inactivity to protect guest records.`}
+        />
+        <section className="section-pad bg-linen">
+          <div className="container" style={{ maxWidth: "460px" }}>
+            <div className="p-4 p-md-5 rounded border bg-paper" style={{ borderColor: "var(--line)" }}>
+              <div className="d-flex align-items-center gap-2 mb-3 text-accent">
+                <Lock size={19} />
+                <span className="x-small fw-semibold text-uppercase tracking-wide">
+                  Reauthentication Required
+                </span>
+              </div>
+              <p className="small text-secondary-stone mb-3">
+                Confirm your password for <strong>{session.user.email}</strong> to resume operations.
+              </p>
+              <form onSubmit={handleUnlockPortal} className="d-flex flex-column gap-3">
+                <div>
+                  <label htmlFor="admin-unlock-password" className="clean-label">Password</label>
+                  <input
+                    id="admin-unlock-password"
+                    type="password"
+                    required
+                    autoFocus
+                    disabled={unlocking}
+                    className="clean-input"
+                    placeholder="Enter staff password"
+                    value={unlockPassword}
+                    onChange={(e) => setUnlockPassword(e.target.value)}
+                  />
+                </div>
+                {unlockError && (
+                  <div className="p-2 rounded bg-danger-subtle text-danger x-small">{unlockError}</div>
+                )}
+                <div className="d-flex flex-wrap gap-2">
+                  <button type="submit" disabled={unlocking} className="btn-espresso flex-grow-1 justify-content-center">
+                    {unlocking ? "Verifying..." : "Unlock Staff Portal"}
+                  </button>
+                  <button type="button" onClick={handleSignOut} className="btn-stone-outline">
+                    <LogOut size={14} /> Sign Out
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
         eyebrow={`${profile.role === "admin" ? "Owner / Admin" : "Receptionist"} Portal`}
         title="Mulberry Operations"
         highlight="Console."
-        subtitle={`Signed in as ${profile.full_name} (${session.user.email}) · Live Realtime sync enabled.`}
+        subtitle={`Signed in as ${profile.full_name} (${session.user.email}) · Live Realtime sync · Auto-locks after 10 min idle.`}
       />
 
       <section className="section-pad bg-linen">
@@ -1264,6 +1826,13 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
               >
                 <Receipt size={13} className="me-1" /> Invoices ({invoices.length})
               </button>
+              <button
+                type="button"
+                className={`pill-tab ${activeTab === "reviews" ? "active" : ""}`}
+                onClick={() => setActiveTab("reviews")}
+              >
+                <Star size={13} className="me-1" /> Guest Reviews ({reviews.length})
+              </button>
               {isAdmin && (
                 <>
                   <button
@@ -1282,13 +1851,6 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                   </button>
                   <button
                     type="button"
-                    className={`pill-tab ${activeTab === "reviews" ? "active" : ""}`}
-                    onClick={() => setActiveTab("reviews")}
-                  >
-                    <Star size={13} className="me-1" /> Reviews ({reviews.length})
-                  </button>
-                  <button
-                    type="button"
                     className={`pill-tab ${activeTab === "audit" ? "active" : ""}`}
                     onClick={() => setActiveTab("audit")}
                   >
@@ -1298,7 +1860,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
               )}
             </div>
 
-            <div className="d-flex gap-2">
+            <div className="d-flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={fetchDashboardData}
@@ -1306,6 +1868,20 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                 className="btn-stone-outline py-2 px-3"
               >
                 <RefreshCw size={14} /> Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  lockStaffSessionStorage();
+                  setBillingModalBooking(null);
+                  setPreviewInvoice(null);
+                  setStepUpPrompt(null);
+                  setIsLocked(true);
+                }}
+                className="btn-stone-outline py-2 px-3"
+                title="Lock staff portal immediately"
+              >
+                <Lock size={14} /> Lock
               </button>
               <button type="button" onClick={handleSignOut} className="btn-stone-outline py-2 px-3">
                 <LogOut size={14} /> Sign Out
@@ -1517,57 +2093,40 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                                     Complete
                                   </button>
                                 )}
+                                {b.status === "Completed" && (() => {
+                                  const existingInv = feedbackInvitations.find(
+                                    (fi) => Number(fi.booking_id) === Number(b.id)
+                                  );
+                                  const alreadySent = existingInv && existingInv.status !== "failed";
+                                  return (
+                                    <button
+                                      type="button"
+                                      disabled={alreadySent || invitingBookingId === b.id}
+                                      className={`btn btn-sm ${alreadySent ? "btn-outline-success" : "btn-outline-primary"}`}
+                                      title={
+                                        alreadySent
+                                          ? `Feedback invitation ${existingInv.status}`
+                                          : "Send checkout feedback invitation email"
+                                      }
+                                      onClick={() => handleSendFeedbackInvitation(b)}
+                                    >
+                                      <Star size={12} />{" "}
+                                      {invitingBookingId === b.id
+                                        ? "Sending..."
+                                        : alreadySent
+                                        ? "Invited ✓"
+                                        : "Send Review Invite"}
+                                    </button>
+                                  );
+                                })()}
                                 <button
                                   type="button"
-                                  className="btn btn-sm btn-dark"
-                                  title="Billing & Invoice"
+                                  className="btn btn-sm btn-dark d-inline-flex align-items-center gap-1"
+                                  title="Open unified billing, payments & invoice delivery"
                                   onClick={() => openBillingModalForBooking(b)}
                                 >
-                                  <Receipt size={13} /> Bill
+                                  <Receipt size={13} /> Manage Bill
                                 </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline-secondary"
-                                  title="Log Payment"
-                                  onClick={() => {
-                                    setPaymentModalBooking(b);
-                                    setPaymentForm({
-                                      amount: String(b.estimated_total),
-                                      payment_method: "UPI",
-                                      payment_type: "Final",
-                                      transaction_reference: "",
-                                      status: "Paid",
-                                    });
-                                  }}
-                                >
-                                  <CreditCard size={13} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline-secondary"
-                                  title="Download Folio PDF"
-                                  onClick={() => {
-                                    const pdf = generateBookingPdf(
-                                      b,
-                                      formatPrice(b.estimated_total)
-                                    );
-                                    pdf.download();
-                                  }}
-                                >
-                                  <FileDown size={13} />
-                                </button>
-                                <a
-                                  href={buildCustomerWhatsappUrl(
-                                    b,
-                                    formatPrice(b.estimated_total)
-                                  )}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn btn-sm btn-outline-success"
-                                  title="Message Guest on WhatsApp"
-                                >
-                                  <MessageCircle size={13} />
-                                </a>
                               </div>
                             </td>
                           </tr>
@@ -1636,7 +2195,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                     {payments.length === 0 ? (
                       <tr>
                         <td colSpan="5" className="text-center py-4 text-muted-stone">
-                          No payments recorded yet. Use the card button on a booking row to record a payment.
+                          No payments recorded yet. Click <strong>Manage Bill</strong> on any booking row to record a payment.
                         </td>
                       </tr>
                     ) : (
@@ -1753,39 +2312,22 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
             </div>
           )}
 
-          {/* REVIEWS MODERATION (ADMIN) */}
-          {activeTab === "reviews" && isAdmin && (
-            <div className="p-4 rounded border bg-paper" style={{ borderColor: "var(--line)" }}>
-              <h4 className="font-serif text-ink mb-3">Guest Review Moderation</h4>
-              {reviews.length === 0 ? (
-                <p className="small text-muted-stone mb-0">No submitted reviews yet.</p>
-              ) : (
-                <div className="d-flex flex-column gap-3">
-                  {reviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="p-3 rounded border d-flex justify-content-between align-items-start gap-3"
-                    >
-                      <div>
-                        <div className="small fw-semibold text-ink">
-                          {rev.guest_name} · {rev.rating} / 5 ★
-                        </div>
-                        <p className="small text-secondary-stone mb-0">&ldquo;{rev.comment}&rdquo;</p>
-                      </div>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${
-                          rev.is_approved ? "btn-success" : "btn-outline-secondary"
-                        }`}
-                        onClick={() => handleToggleReviewApproval(rev)}
-                      >
-                        {rev.is_approved ? "Approved (Public)" : "Approve Review"}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+          {/* GUEST REVIEWS MODERATION TAB (ADMIN & RECEPTIONIST) */}
+          {activeTab === "reviews" && (
+            <AdminGuestReviewsPanel
+              reviews={reviews}
+              moderationLogs={reviewModerationLogs}
+              bookings={bookings}
+              isAdmin={isAdmin}
+              onApprove={handleApproveGuestReview}
+              onReject={handleRejectGuestReview}
+              onHide={handleHideGuestReview}
+              onRestore={handleRestoreGuestReview}
+              onToggleFeature={handleToggleFeatureGuestReview}
+              onSaveResponse={handleSaveReviewResponse}
+              onDeletePermanent={handleDeleteGuestReviewPermanent}
+              busyId={reviewBusyId}
+            />
           )}
 
           {/* ATTRACTIONS MANAGEMENT (ADMIN) */}
@@ -2040,7 +2582,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                       {invoices.length === 0 ? (
                         <tr>
                           <td colSpan="7" className="text-center py-4 text-muted-stone">
-                            No finalized invoices stored yet. Click <strong>Bill</strong> on any booking row to generate an A4 invoice.
+                            No finalized invoices stored yet. Click <strong>Manage Bill</strong> on any booking row to issue an authoritative A4 invoice.
                           </td>
                         </tr>
                       ) : (
@@ -2090,50 +2632,22 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                                 )}
                               </td>
                               <td className="text-end">
-                                <div className="d-inline-flex gap-1">
-                                  <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-secondary"
-                                    aria-label={`Preview invoice ${inv.invoice_number}`}
-                                    onClick={() => {
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-dark d-inline-flex align-items-center gap-1"
+                                  onClick={() => {
+                                    if (linkedBooking) {
+                                      openBillingModalForBooking(linkedBooking);
+                                    } else {
                                       setInvoiceDeliveryFeedback(null);
                                       setWhatsappShareData(null);
                                       setPreviewInvoice(enriched);
-                                    }}
-                                  >
-                                    <Eye size={13} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={sendingInvoiceEmail || sharingInvoiceWa}
-                                    className="btn btn-sm btn-outline-secondary"
-                                    aria-label={`Download PDF ${inv.invoice_number}`}
-                                    onClick={() => generateInvoicePdf(enriched).download()}
-                                  >
-                                    <FileDown size={13} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={sendingInvoiceEmail || sharingInvoiceWa}
-                                    className="btn btn-sm btn-outline-secondary"
-                                    aria-label={`Email invoice ${inv.invoice_number}`}
-                                    onClick={() => {
-                                      setPreviewInvoice(enriched);
-                                      handleEmailInvoice(enriched);
-                                    }}
-                                  >
-                                    <Mail size={13} />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={sendingInvoiceEmail || sharingInvoiceWa}
-                                    className="btn btn-sm btn-outline-success"
-                                    aria-label={`Share invoice ${inv.invoice_number} on WhatsApp`}
-                                    onClick={() => handleShareInvoiceWhatsapp(enriched)}
-                                  >
-                                    <MessageCircle size={13} />
-                                  </button>
-                                </div>
+                                    }
+                                  }}
+                                >
+                                  <Receipt size={13} />
+                                  {linkedBooking ? "Manage Bill" : "Preview"}
+                                </button>
                               </td>
                             </tr>
                           );
@@ -2332,469 +2846,59 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
         </div>
       </section>
 
-      {/* PAYMENT RECORDING MODAL */}
-      {paymentModalBooking && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
-          style={{ background: "rgba(18, 22, 18, 0.72)", zIndex: 1080 }}
-          onClick={() => setPaymentModalBooking(null)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setPaymentModalBooking(null);
-          }}
-        >
-          <div
-            className="p-4 rounded bg-paper border w-100"
-            style={{ maxWidth: "440px" }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="payment-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 id="payment-modal-title" className="font-serif text-ink mb-1">Record Payment</h3>
-            <p className="x-small text-muted-stone mb-3">
-              {paymentModalBooking.reference} · {paymentModalBooking.guest_name}
-            </p>
-            <form onSubmit={handleSavePayment} className="d-flex flex-column gap-3">
-              <div>
-                <label htmlFor="admin-pay-amount" className="clean-label">Amount (INR)</label>
-                <input
-                  id="admin-pay-amount"
-                  type="number"
-                  step="0.01"
-                  required
-                  autoFocus
-                  className="clean-input"
-                  value={paymentForm.amount}
-                  onChange={(e) => setPaymentForm((p) => ({ ...p, amount: e.target.value }))}
-                />
-              </div>
-              <div className="row g-2">
-                <div className="col-4">
-                  <label htmlFor="admin-pay-method" className="clean-label">Method</label>
-                  <select
-                    id="admin-pay-method"
-                    className="clean-select"
-                    value={paymentForm.payment_method}
-                    onChange={(e) =>
-                      setPaymentForm((p) => ({ ...p, payment_method: e.target.value }))
-                    }
-                  >
-                    {PAYMENT_METHODS.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-4">
-                  <label htmlFor="admin-pay-type" className="clean-label">Type</label>
-                  <select
-                    id="admin-pay-type"
-                    className="clean-select"
-                    value={paymentForm.payment_type}
-                    onChange={(e) => setPaymentForm((p) => ({ ...p, payment_type: e.target.value }))}
-                  >
-                    <option value="Advance">Advance</option>
-                    <option value="Final">Final</option>
-                    <option value="Partial">Partial</option>
-                    <option value="Refund">Refund</option>
-                  </select>
-                </div>
-                <div className="col-4">
-                  <label htmlFor="admin-pay-status" className="clean-label">Status</label>
-                  <select
-                    id="admin-pay-status"
-                    className="clean-select"
-                    value={paymentForm.status}
-                    onChange={(e) => setPaymentForm((p) => ({ ...p, status: e.target.value }))}
-                  >
-                    {PAYMENT_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label htmlFor="admin-pay-ref" className="clean-label">Transaction Reference (Optional)</label>
-                <input
-                  id="admin-pay-ref"
-                  type="text"
-                  className="clean-input"
-                  placeholder="UPI / UTR / Receipt no."
-                  value={paymentForm.transaction_reference}
-                  onChange={(e) =>
-                    setPaymentForm((p) => ({ ...p, transaction_reference: e.target.value }))
-                  }
-                />
-              </div>
-              <div className="d-flex justify-content-end gap-2 mt-2">
-                <button
-                  type="button"
-                  className="btn-stone-outline py-2 px-3"
-                  onClick={() => setPaymentModalBooking(null)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn-espresso py-2 px-3">
-                  Save Payment
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* UNIFIED BILLING, PAYMENTS & INVOICE DELIVERY MODAL */}
+      {billingModalBooking && (() => {
+        const currentInv = invoices.find(
+          (i) => Number(i.booking_id) === Number(billingModalBooking.id) && !i.is_superseded
+        );
+        const enrichedInv = currentInv
+          ? { ...currentInv, booking_reference: billingModalBooking.reference }
+          : null;
+        const assignedRoom = physicalRooms.find(
+          (r) => Number(r.id) === Number(billingModalBooking.room_id)
+        );
+        const isDirty =
+          !enrichedInv || billingBaselineJson !== makeBillingSnapshotKey(billingDraft);
 
-      {/* BILLING & INVOICE BUILDER MODAL */}
-      {billingModalBooking && (
-        <div
-          className="modal-overlay"
-          onClick={() => setBillingModalBooking(null)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setBillingModalBooking(null);
-          }}
-        >
-          <div
-            className="modal-surface"
-            style={{ maxWidth: "820px" }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="billing-builder-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="d-flex justify-content-between align-items-center p-3 px-4 border-bottom bg-linen" style={{ borderColor: "var(--line)" }}>
-              <div>
-                <h3 id="billing-builder-title" className="font-serif fs-4 text-ink mb-0">
-                  Billing &amp; Invoice Desk · {billingModalBooking.reference}
-                </h3>
-                <div className="x-small text-muted-stone">
-                  {billingModalBooking.guest_name} · {billingModalBooking.room_type_name}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn-stone-outline py-1 px-3 x-small"
-                onClick={() => setBillingModalBooking(null)}
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="p-4">
-              {/* Guest Breakdown & Discount */}
-              <div className="row g-2 mb-3">
-                <div className="col-6 col-md-2">
-                  <label htmlFor="bill-adults" className="clean-label">Adults</label>
-                  <input
-                    id="bill-adults"
-                    type="number"
-                    min="1"
-                    className="clean-input"
-                    value={billingDraft.adults}
-                    onChange={(e) => setBillingDraft((p) => ({ ...p, adults: e.target.value }))}
-                  />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label htmlFor="bill-children" className="clean-label">Children</label>
-                  <input
-                    id="bill-children"
-                    type="number"
-                    min="0"
-                    className="clean-input"
-                    value={billingDraft.children}
-                    onChange={(e) => setBillingDraft((p) => ({ ...p, children: e.target.value }))}
-                  />
-                </div>
-                <div className="col-md-4">
-                  <label htmlFor="bill-address" className="clean-label">Billing Address (Optional)</label>
-                  <input
-                    id="bill-address"
-                    type="text"
-                    className="clean-input"
-                    placeholder="City / State"
-                    value={billingDraft.billing_address}
-                    onChange={(e) =>
-                      setBillingDraft((p) => ({ ...p, billing_address: e.target.value }))
-                    }
-                  />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label htmlFor="bill-discount" className="clean-label">Discount (₹)</label>
-                  <input
-                    id="bill-discount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    className="clean-input"
-                    value={billingDraft.discount_amount}
-                    onChange={(e) =>
-                      setBillingDraft((p) => ({ ...p, discount_amount: e.target.value }))
-                    }
-                  />
-                </div>
-                <div className="col-6 col-md-2">
-                  <label htmlFor="bill-supply" className="clean-label">Supply</label>
-                  <select
-                    id="bill-supply"
-                    className="clean-select"
-                    value={billingDraft.supply_type}
-                    onChange={(e) =>
-                      setBillingDraft((p) => ({ ...p, supply_type: e.target.value }))
-                    }
-                  >
-                    <option value="intra_state">Intra-State</option>
-                    <option value="inter_state">Inter-State</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Add Additional Service / Meal / Extra Bed */}
-              <div className="p-3 rounded border bg-linen mb-3" style={{ borderColor: "var(--line)" }}>
-                <div className="x-small fw-semibold text-uppercase tracking-wide text-accent mb-2">
-                  Add Meals, Extra Beds, Pool or Facility Charges (GST-Inclusive)
-                </div>
-                <div className="row g-2 align-items-end">
-                  <div className="col-md-3">
-                    <label htmlFor="bill-svc-preset" className="clean-label">Quick Pick</label>
-                    <select
-                      id="bill-svc-preset"
-                      className="clean-select x-small"
-                      value={customLineForm.service_id}
-                      onChange={(e) => {
-                        const sid = e.target.value;
-                        const found = servicesCatalog.find((s) => s.id === sid);
-                        if (found) {
-                          setCustomLineForm((p) => ({
-                            ...p,
-                            service_id: found.id,
-                            item_type: "service",
-                            description: found.name,
-                            unit_rate_inclusive: String(found.price),
-                            gst_rate: Number(found.gst_rate ?? 18),
-                            tax_treatment: found.tax_treatment || "taxable",
-                          }));
-                        } else if (sid === "__meal__") {
-                          setCustomLineForm((p) => ({
-                            ...p,
-                            service_id: "",
-                            item_type: "meal",
-                            description: "Home-Style Meals",
-                            unit_rate_inclusive: "350",
-                            gst_rate: 5,
-                            tax_treatment: "taxable",
-                          }));
-                        } else if (sid === "__extrabed__") {
-                          setCustomLineForm((p) => ({
-                            ...p,
-                            service_id: "",
-                            item_type: "extra_bed",
-                            description: "Extra Mattress / Bed",
-                            unit_rate_inclusive: "500",
-                            gst_rate: 5,
-                            tax_treatment: "taxable",
-                          }));
-                        } else {
-                          setCustomLineForm((p) => ({ ...p, service_id: "" }));
-                        }
-                      }}
-                    >
-                      <option value="">-- Custom Item --</option>
-                      {servicesCatalog.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} (₹{s.price})
-                        </option>
-                      ))}
-                      <option value="__meal__">Home-Style Meals</option>
-                      <option value="__extrabed__">Extra Bed</option>
-                    </select>
-                  </div>
-                  <div className="col-md-3">
-                    <label htmlFor="bill-line-desc" className="clean-label">Description</label>
-                    <input
-                      id="bill-line-desc"
-                      type="text"
-                      className="clean-input x-small"
-                      placeholder="Service / Meal"
-                      value={customLineForm.description}
-                      onChange={(e) =>
-                        setCustomLineForm((p) => ({ ...p, description: e.target.value }))
-                      }
-                    />
-                  </div>
-                  <div className="col-4 col-md-1">
-                    <label htmlFor="bill-line-qty" className="clean-label">Qty</label>
-                    <input
-                      id="bill-line-qty"
-                      type="number"
-                      min="1"
-                      className="clean-input x-small"
-                      value={customLineForm.quantity}
-                      onChange={(e) =>
-                        setCustomLineForm((p) => ({ ...p, quantity: e.target.value }))
-                      }
-                    />
-                  </div>
-                  <div className="col-4 col-md-2">
-                    <label htmlFor="bill-line-rate" className="clean-label">Rate (Incl.)</label>
-                    <input
-                      id="bill-line-rate"
-                      type="number"
-                      min="0"
-                      className="clean-input x-small"
-                      value={customLineForm.unit_rate_inclusive}
-                      onChange={(e) =>
-                        setCustomLineForm((p) => ({
-                          ...p,
-                          unit_rate_inclusive: e.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="col-4 col-md-2">
-                    <label htmlFor="bill-line-gst" className="clean-label">Tax / GST</label>
-                    <select
-                      id="bill-line-gst"
-                      className="clean-select x-small"
-                      value={`${customLineForm.tax_treatment}:${customLineForm.gst_rate}`}
-                      onChange={(e) => {
-                        const [treat, rate] = e.target.value.split(":");
-                        setCustomLineForm((p) => ({
-                          ...p,
-                          tax_treatment: treat,
-                          gst_rate: Number(rate),
-                        }));
-                      }}
-                    >
-                      <option value="taxable:5">5% GST</option>
-                      <option value="taxable:12">12% GST</option>
-                      <option value="taxable:18">18% GST</option>
-                      <option value="exempt:0">Exempt</option>
-                      <option value="non_taxable:0">Non-Taxable</option>
-                    </select>
-                  </div>
-                  <div className="col-md-1">
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-dark w-100"
-                      aria-label="Add line item"
-                      onClick={handleAddBillingLineItem}
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-                </div>
-
-                {billingDraft.extraItems.length > 0 && (
-                  <div className="mt-2 pt-2 border-top d-flex flex-column gap-1" style={{ borderColor: "var(--line)" }}>
-                    {billingDraft.extraItems.map((ex) => (
-                      <div key={ex.uid} className="d-flex justify-content-between align-items-center x-small">
-                        <span>
-                          {ex.description} × {ex.quantity} @ {formatPrice(ex.unit_rate_inclusive)}
-                        </span>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-link text-danger p-0"
-                          aria-label={`Remove ${ex.description}`}
-                          onClick={() =>
-                            setBillingDraft((p) => ({
-                              ...p,
-                              extraItems: p.extraItems.filter((item) => item.uid !== ex.uid),
-                            }))
-                          }
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Live Calculation Summary */}
-              {(() => {
-                const live = buildDraftSummaryForBooking(billingModalBooking);
-                if (!live) return null;
-                return (
-                  <div className="p-3 rounded border bg-paper small mb-3" style={{ borderColor: "var(--line)" }}>
-                    <div className="row g-2">
-                      <div className="col-md-6">
-                        <div className="d-flex justify-content-between">
-                          <span className="text-secondary-stone">Document Mode:</span>
-                          <strong>
-                            {live.isGstRegistered ? "GST Tax Invoice" : "Non-GST Billing Receipt"}
-                          </strong>
-                        </div>
-                        <div className="d-flex justify-content-between">
-                          <span className="text-secondary-stone">Verified Paid:</span>
-                          <span className="text-success-emphasis">{formatPrice(live.amountReceived)}</span>
-                        </div>
-                        <div className="d-flex justify-content-between">
-                          <span className="text-secondary-stone">Outstanding Balance:</span>
-                          <strong className="text-danger">{formatPrice(live.outstandingBalance)}</strong>
-                        </div>
-                      </div>
-                      <div className="col-md-6">
-                        {live.isGstRegistered && (
-                          <>
-                            <div className="d-flex justify-content-between">
-                              <span className="text-secondary-stone">Taxable Value:</span>
-                              <span>{formatPrice(live.totalTaxableValue)}</span>
-                            </div>
-                            <div className="d-flex justify-content-between">
-                              <span className="text-secondary-stone">
-                                {live.supplyType === "inter_state" ? "IGST:" : "CGST + SGST:"}
-                              </span>
-                              <span>
-                                {live.supplyType === "inter_state"
-                                  ? formatPrice(live.igstAmount)
-                                  : `${formatPrice(live.cgstAmount)} + ${formatPrice(live.sgstAmount)}`}
-                              </span>
-                            </div>
-                          </>
-                        )}
-                        <div className="d-flex justify-content-between fw-bold text-ink fs-6">
-                          <span>Grand Total (Inclusive):</span>
-                          <span>{formatPrice(live.grandTotal)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              <div className="d-flex flex-wrap justify-content-between gap-2">
-                <button
-                  type="button"
-                  className="btn-stone-outline py-2 px-3"
-                  onClick={() => {
-                    const bk = billingModalBooking;
-                    setBillingModalBooking(null);
-                    setPaymentModalBooking(bk);
-                    setPaymentForm({
-                      amount: String(bk.estimated_total),
-                      payment_method: "UPI",
-                      payment_type: "Advance",
-                      transaction_reference: "",
-                      status: "Paid",
-                    });
-                  }}
-                >
-                  <CreditCard size={14} /> Log Advance / Final Payment
-                </button>
-                <button
-                  type="button"
-                  disabled={generatingInvoice}
-                  className="btn-espresso py-2 px-4"
-                  onClick={handleGenerateInvoice}
-                >
-                  <Receipt size={14} /> {generatingInvoice ? "Finalizing..." : "Generate & Preview Invoice"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+        return (
+          <UnifiedBillingModal
+            booking={billingModalBooking}
+            activeInvoice={enrichedInv}
+            draftSummary={buildDraftSummaryForBooking(billingModalBooking)}
+            billingDraft={billingDraft}
+            setBillingDraft={setBillingDraft}
+            customLineForm={customLineForm}
+            setCustomLineForm={setCustomLineForm}
+            servicesCatalog={servicesCatalog}
+            bookingPayments={payments.filter(
+              (p) => Number(p.booking_id) === Number(billingModalBooking.id)
+            )}
+            bookingRevisions={invoiceRevisions.filter(
+              (r) => Number(r.booking_id) === Number(billingModalBooking.id)
+            )}
+            assignedRoomNumber={assignedRoom?.room_number || ""}
+            isAdmin={isAdmin}
+            isDirty={isDirty}
+            savingInvoice={generatingInvoice}
+            recordingPayment={recordingPayment}
+            sendingEmail={sendingInvoiceEmail}
+            sharingWhatsapp={sharingInvoiceWa}
+            deliveryFeedback={invoiceDeliveryFeedback}
+            whatsappShare={whatsappShareData}
+            onClearDeliveryFeedback={() => setInvoiceDeliveryFeedback(null)}
+            onAddLineItem={handleAddBillingLineItem}
+            onSaveInvoice={handleGenerateInvoice}
+            onRecordPayment={handleRecordUnifiedPayment}
+            onSendEmail={handleEmailInvoice}
+            onShareWhatsapp={handleShareInvoiceWhatsapp}
+            onClose={() => {
+              setBillingModalBooking(null);
+              setInvoiceDeliveryFeedback(null);
+              setWhatsappShareData(null);
+            }}
+          />
+        );
+      })()}
 
       {/* INVOICE PREVIEW & DELIVERY MODAL */}
       <InvoicePreviewModal
@@ -2812,6 +2916,70 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
         whatsappShare={whatsappShareData}
         onClearDeliveryFeedback={() => setInvoiceDeliveryFeedback(null)}
       />
+
+      {/* STEP-UP REAUTHENTICATION MODAL FOR SENSITIVE OPERATIONS */}
+      {stepUpPrompt && (
+        <div className="modal-overlay" onClick={() => setStepUpPrompt(null)}>
+          <div
+            className="modal-surface p-4"
+            style={{ maxWidth: "440px" }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stepup-auth-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="d-flex align-items-center gap-2 text-accent mb-2">
+              <Lock size={18} />
+              <span className="x-small fw-semibold text-uppercase tracking-wide">
+                Recent Authentication Required
+              </span>
+            </div>
+            <h5 id="stepup-auth-title" className="font-serif text-ink mb-2">
+              Confirm Password to Proceed
+            </h5>
+            <p className="small text-secondary-stone mb-3">
+              Sensitive action: <strong>{stepUpPrompt.label}</strong>. Enter your password for{" "}
+              <strong>{session?.user?.email}</strong> to authorize.
+            </p>
+            <form onSubmit={handleConfirmStepUp} className="d-flex flex-column gap-3">
+              <div>
+                <label htmlFor="stepup-password-input" className="clean-label">Password</label>
+                <input
+                  id="stepup-password-input"
+                  type="password"
+                  required
+                  autoFocus
+                  disabled={stepUpVerifying}
+                  className="clean-input"
+                  placeholder="Enter staff password"
+                  value={stepUpPassword}
+                  onChange={(e) => setStepUpPassword(e.target.value)}
+                />
+              </div>
+              {stepUpError && (
+                <div className="p-2 rounded bg-danger-subtle text-danger x-small">{stepUpError}</div>
+              )}
+              <div className="d-flex justify-content-end gap-2">
+                <button
+                  type="button"
+                  disabled={stepUpVerifying}
+                  className="btn-stone-outline py-1 px-3"
+                  onClick={() => setStepUpPrompt(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={stepUpVerifying}
+                  className="btn-espresso py-1 px-4"
+                >
+                  {stepUpVerifying ? "Verifying..." : "Verify & Continue"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

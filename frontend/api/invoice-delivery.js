@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
+import { createFeedbackToken, buildFeedbackUrl } from "./_lib/feedbackTokens.js";
 
 const OFFICIAL_BUSINESS_NAME = "Mulberry Homestays";
 const OFFICIAL_EMAIL = "mulberryhomestay33@gmail.com";
@@ -90,7 +91,7 @@ export function formatAmountPlain(value) {
   });
 }
 
-export function buildInvoiceEmailContent(record) {
+export function buildInvoiceEmailContent(record, feedbackUrl = "") {
   const invoiceNumber = record.invoice_number;
   const bookingRef = record.booking_reference || `#${record.booking_id}`;
   const paymentStatus = record.payment_status || "Pending";
@@ -115,6 +116,7 @@ export function buildInvoiceEmailContent(record) {
     `Amount Paid: ₹${paidFormatted}`,
     `Balance Due: ₹${balanceFormatted}`,
     `Payment Status: ${paymentStatus}`,
+    feedbackUrl ? `\nShare Your Experience:\n${feedbackUrl}\n` : null,
     ``,
     `If you have any questions about this billing statement, please reply directly to this email.`,
     ``,
@@ -123,7 +125,9 @@ export function buildInvoiceEmailContent(record) {
     `${OFFICIAL_ADDRESS_FULL}`,
     `Email: ${OFFICIAL_EMAIL}`,
     `Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}`,
-  ].join("\n");
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
 
   const escapeHtml = (str) =>
     String(str || "")
@@ -159,6 +163,16 @@ export function buildInvoiceEmailContent(record) {
       <strong>Balance Due:</strong> ₹${balanceFormatted}<br />
       <strong>Payment Status:</strong> ${escapeHtml(paymentStatus)}
     </p>
+    ${
+      feedbackUrl
+        ? `<p style="margin: 0 0 16px 0;">
+      We hope you enjoyed your stay. Please take a moment to share your feedback:<br /><br />
+      <a href="${escapeHtml(feedbackUrl)}" style="display: inline-block; background-color: #1f3327; color: #fbf9f3; text-decoration: none; padding: 10px 20px; font-weight: bold; font-size: 13px; border-radius: 4px;">
+        Share Your Experience
+      </a>
+    </p>`
+        : ""
+    }
     <p style="margin: 0 0 16px 0;">
       If you have any questions regarding this billing statement, simply reply to this email.
     </p>
@@ -760,7 +774,24 @@ export default async function handler(req, res) {
       });
     }
 
-    const { subject, textBody, htmlBody } = buildInvoiceEmailContent(authoritativeRecord);
+    let completedStayFeedbackUrl = "";
+    if (dbBooking?.status === "Completed") {
+      try {
+        const { token } = createFeedbackToken({
+          bookingId: dbBooking.id,
+          bookingReference: dbBooking.reference || `#${dbBooking.id}`,
+          guestEmail: recipientEmail,
+        });
+        completedStayFeedbackUrl = buildFeedbackUrl(token);
+      } catch {
+        completedStayFeedbackUrl = "";
+      }
+    }
+
+    const { subject, textBody, htmlBody } = buildInvoiceEmailContent(
+      authoritativeRecord,
+      completedStayFeedbackUrl
+    );
 
     try {
       const result = await sendInvoiceEmailDirect({
