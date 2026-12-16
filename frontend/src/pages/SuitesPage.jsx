@@ -48,7 +48,7 @@ export default function SuitesPage() {
         eyebrow="Room Tariff & Packages"
         title="Rooms, Family BHKs &"
         highlight="Event Services."
-        subtitle="Transparent nightly rates from ₹800 sharing beds to ₹7,000 2-BHK family suites with Guests Self Kitchen."
+        subtitle="A calm 10-room homestay property with transparent nightly rates from ₹800 sharing beds to ₹7,000 2-BHK family suites with Guests Self Kitchen."
       />
 
       <section className="section-pad bg-linen">
@@ -61,7 +61,7 @@ export default function SuitesPage() {
                 className={`pill-tab ${activeCategory === cat ? "active" : ""}`}
                 onClick={() => setActiveCategory(cat)}
               >
-                {cat === "All" ? "All 6 Options" : cat}
+                {cat === "All" ? "All Categories (10 Rooms)" : cat}
               </button>
             ))}
           </div>

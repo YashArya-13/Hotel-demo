@@ -1,28 +1,37 @@
 BEGIN;
 
 -- ==========================================
--- MULBERRY HOMESTAY — ROOMS SEED & CONFIRM FIX
--- 1. Seeds physical rooms/beds for all 6 room types
--- 2. Allows Admin & Receptionist to confirm bookings
---    even if room_id is unassigned, while still
---    enforcing room match & overlap prevention when
---    a room IS assigned.
+-- MULBERRY HOMESTAY — 10-ROOM SEED & CONFIRM FIX
+-- 1. Cleans up any unused old 12-room placeholder labels
+-- 2. Seeds exactly 10 physical rooms (101–110) across
+--    all 6 homestay tariff categories
+-- 3. Allows Admin & Receptionist to confirm bookings
+--    smoothly while preserving overlap validation
 -- ==========================================
+
+DELETE FROM public.rooms r
+WHERE r.room_number IN (
+    '1BHK-101', '1BHK-102', '2BHK-201',
+    'AC-103', 'AC-104', 'NONAC-105', 'NONAC-106',
+    'BASIC-107', 'BED-A', 'BED-B', 'BED-C', 'BED-D'
+)
+AND NOT EXISTS (
+    SELECT 1 FROM public.bookings b
+    WHERE b.room_id = r.id
+);
 
 INSERT INTO public.rooms (room_type_id, room_number, operational_status)
 VALUES
-    (1, '1BHK-101', 'active'),
-    (1, '1BHK-102', 'active'),
-    (2, '2BHK-201', 'active'),
-    (3, 'AC-103', 'active'),
-    (3, 'AC-104', 'active'),
-    (4, 'NONAC-105', 'active'),
-    (4, 'NONAC-106', 'active'),
-    (5, 'BASIC-107', 'active'),
-    (6, 'BED-A', 'active'),
-    (6, 'BED-B', 'active'),
-    (6, 'BED-C', 'active'),
-    (6, 'BED-D', 'active')
+    (1, '101', 'active'),
+    (1, '102', 'active'),
+    (2, '103', 'active'),
+    (3, '104', 'active'),
+    (3, '105', 'active'),
+    (4, '106', 'active'),
+    (4, '107', 'active'),
+    (5, '108', 'active'),
+    (5, '109', 'active'),
+    (6, '110', 'active')
 ON CONFLICT (room_number) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.validate_booking_update()
@@ -66,4 +75,4 @@ $$;
 
 COMMIT;
 
-SELECT 'Rooms seed & booking confirmation fix completed' AS result;
+SELECT '10-room property inventory & confirmation fix completed' AS result;

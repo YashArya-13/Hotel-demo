@@ -39,18 +39,16 @@ const PAYMENT_METHODS = ["Cash", "UPI", "Card", "Bank Transfer", "Online"];
 const PAYMENT_STATUSES = ["Paid", "Pending", "Failed", "Refunded"];
 
 const DEFAULT_HOMESTAY_ROOMS = [
-  { room_type_id: 1, room_number: "1BHK-101", operational_status: "active" },
-  { room_type_id: 1, room_number: "1BHK-102", operational_status: "active" },
-  { room_type_id: 2, room_number: "2BHK-201", operational_status: "active" },
-  { room_type_id: 3, room_number: "AC-103", operational_status: "active" },
-  { room_type_id: 3, room_number: "AC-104", operational_status: "active" },
-  { room_type_id: 4, room_number: "NONAC-105", operational_status: "active" },
-  { room_type_id: 4, room_number: "NONAC-106", operational_status: "active" },
-  { room_type_id: 5, room_number: "BASIC-107", operational_status: "active" },
-  { room_type_id: 6, room_number: "BED-A", operational_status: "active" },
-  { room_type_id: 6, room_number: "BED-B", operational_status: "active" },
-  { room_type_id: 6, room_number: "BED-C", operational_status: "active" },
-  { room_type_id: 6, room_number: "BED-D", operational_status: "active" },
+  { room_type_id: 1, room_number: "101", operational_status: "active" },
+  { room_type_id: 1, room_number: "102", operational_status: "active" },
+  { room_type_id: 2, room_number: "103", operational_status: "active" },
+  { room_type_id: 3, room_number: "104", operational_status: "active" },
+  { room_type_id: 3, room_number: "105", operational_status: "active" },
+  { room_type_id: 4, room_number: "106", operational_status: "active" },
+  { room_type_id: 4, room_number: "107", operational_status: "active" },
+  { room_type_id: 5, room_number: "108", operational_status: "active" },
+  { room_type_id: 5, room_number: "109", operational_status: "active" },
+  { room_type_id: 6, room_number: "110", operational_status: "active" },
 ];
 
 export default function AdminPage() {
@@ -331,15 +329,20 @@ export default function AdminPage() {
   async function handleQuickSeedRooms() {
     if (!supabase || !isAdmin) return;
     try {
+      if (physicalRooms.length >= 10) {
+        showToast("success", "All 10 homestay rooms are already configured.");
+        return;
+      }
       const existingNumbers = new Set(
         physicalRooms.map((r) => String(r.room_number).toUpperCase())
       );
+      const remainingSlots = Math.max(0, 10 - physicalRooms.length);
       const toInsert = DEFAULT_HOMESTAY_ROOMS.filter(
         (r) => !existingNumbers.has(r.room_number.toUpperCase())
-      );
+      ).slice(0, remainingSlots);
 
       if (toInsert.length === 0) {
-        showToast("success", "Default homestay rooms are already configured.");
+        showToast("success", "Default 10 homestay rooms are already configured.");
         return;
       }
 
@@ -347,7 +350,7 @@ export default function AdminPage() {
       if (error) throw error;
       showToast(
         "success",
-        `Added ${toInsert.length} active rooms & beds. You can now confirm bookings immediately.`
+        `Added ${toInsert.length} active rooms (10-room property ready). You can now confirm bookings immediately.`
       );
       await fetchDashboardData();
     } catch (err) {
@@ -858,7 +861,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                       className="btn btn-sm btn-dark text-nowrap"
                       onClick={handleQuickSeedRooms}
                     >
-                      <Plus size={13} /> Quick-Add Default Rooms
+                      <Plus size={13} /> Quick-Add 10 Property Rooms
                     </button>
                   )}
                 </div>

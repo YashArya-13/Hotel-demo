@@ -134,7 +134,7 @@ export default function Home() {
         <div className="container">
           <div className="row align-items-end mb-4">
             <div className="col-lg-8">
-              <span className="eyebrow-label">Room Tariff (Per Night)</span>
+              <span className="eyebrow-label">10-Room Property · Tariff (Per Night)</span>
               <h2 className="editorial-heading">
                 Rooms &amp; Family BHK Suites <em>For Every Stay.</em>
               </h2>

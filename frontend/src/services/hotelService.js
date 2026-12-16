@@ -818,7 +818,7 @@ function buildHotelSystemPrompt() {
     (s) => `- ${s.name}: ₹${s.price} (${s.unit}) — ${s.detail}`
   ).join("\n");
 
-  return `You are the helpful Hospitality Concierge AI for ${HOTEL_INFO.name} in ${HOTEL_INFO.address}.
+  return `You are the helpful Hospitality Concierge AI for ${HOTEL_INFO.name} (a 10-room homestay property) in ${HOTEL_INFO.address}.
 Phone / Owner WhatsApp: +${getOwnerWhatsappNumber()}. Check-in: ${HOTEL_INFO.checkIn}, Check-out: ${HOTEL_INFO.checkOut}.
 
 ROOM TARIFFS (PER NIGHT):

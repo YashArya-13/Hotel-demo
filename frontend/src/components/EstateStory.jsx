@@ -2,7 +2,7 @@ import React from "react";
 
 export default function EstateStory() {
   const highlights = [
-    { value: "6 Room Tiers", label: "From ₹800 to ₹7,000" },
+    { value: "10 Rooms", label: "From ₹800 to ₹7,000" },
     { value: "Self Kitchen", label: "In 1 & 2 BHK Suites" },
     { value: "Indoor Pool", label: "On-Demand Access" },
     { value: "15 Mins", label: "To Corbett Gates" },
