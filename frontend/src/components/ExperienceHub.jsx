@@ -1,5 +1,7 @@
-import React, { useState } from "react";
-import { MapPin, Clock, Compass, Check, Utensils, Coffee, Flame, ArrowRight } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { MapPin, Clock, Compass, Check, ArrowRight, Sparkles, Navigation } from "lucide-react";
+import { SERVICE_CATALOG, fetchServices, HOTEL_INFO } from "../services/hotelService";
+import { useCurrency } from "../context/CurrencyContext";
 import { Link } from "../context/RouterContext";
 
 const SAFARI_ZONES = [
@@ -12,7 +14,7 @@ const SAFARI_ZONES = [
     sightingRate: 95,
     season: "15 Nov – 15 Jun",
     shifts: "Dawn 5:45 AM · Afternoon 2:30 PM",
-    image: "/images/hotel-exterior.jpg",
+    image: "/images/homestay-exterior.jpg",
     fauna: ["Bengal Tiger", "Asian Elephant", "Gharial", "Hog Deer"],
   },
   {
@@ -48,116 +50,118 @@ const SAFARI_ZONES = [
     sightingRate: 84,
     season: "15 Nov – 15 Jun",
     shifts: "Dawn 6:00 AM · Afternoon 2:30 PM",
-    image: "/images/suite-deluxe.jpg",
+    image: "/images/courtyard-parking.jpg",
     fauna: ["Leopard", "Golden Mahseer", "Crested Eagle", "Otter"],
   },
 ];
 
 const GROUNDS_SPOTS = [
   {
-    id: "suites",
-    name: "Sanctuary Suites & Villas",
-    tag: "Accommodations",
-    coords: { x: 28, y: 38 },
-    image: "/images/suite-serene.jpg",
-    description: "Sunlit rooms with soft linens, quiet garden light, and direct access to the front lawn.",
-    hours: "24/7 Concierge",
+    id: "pool",
+    name: "Indoor Swimming Pool & Plunge",
+    tag: "Pool Access · ₹150 / Person",
+    coords: { x: 24, y: 48 },
+    image: "/images/swimming-pool.jpg",
+    description: "Crystal-clear mosaic indoor swimming pool with shallow children's section, available on demand.",
+    hours: "7:00 AM – 8:00 PM",
   },
   {
     id: "kitchen",
-    name: "In-House Kitchen & Dining",
-    tag: "Culinary Heart",
-    coords: { x: 52, y: 46 },
+    name: "Guests Self Kitchen & Homestyle Prep",
+    tag: "Self Kitchen",
+    coords: { x: 46, y: 40 },
     image: "/images/hotel-kitchen.jpg",
-    description: "Modern modular kitchen preparing fresh Kumaoni specialties, breakfast hampers, and homestyle meals.",
+    description: "Modular kitchen included inside Family 1 BHK & 2 BHK stays with stove, purifier, and prep counter.",
+    hours: "Included in Family BHK",
+  },
+  {
+    id: "terrace",
+    name: "Veranda Fairy-Lit Dining Terrace",
+    tag: "Terrace Dining",
+    coords: { x: 64, y: 36 },
+    image: "/images/dining-terrace.jpg",
+    description: "Warm string-lit open-air dining terrace serving home-style daily Kumaoni & North Indian dishes.",
     hours: "7:30 AM – 10:30 PM",
   },
   {
-    id: "lawn",
-    name: "Manicured Front Lawn",
-    tag: "Open Grounds",
-    coords: { x: 68, y: 70 },
-    image: "/images/hotel-exterior.jpg",
-    description: "Expansive green lawn framed by quiet trees for morning tea, sunlit reading, and dusk bonfires.",
-    hours: "Dawn to Dusk",
+    id: "conference",
+    name: "Conference Room & Group Lounge",
+    tag: "Conference · ₹5,000",
+    coords: { x: 78, y: 58 },
+    image: "/images/conference-room.jpg",
+    description: "Dedicated sofa-lounge conference room for meetings, workshops, and group discussions (up to 10 persons).",
+    hours: "By Reservation",
   },
   {
-    id: "deluxe",
-    name: "Garden-View Chambers",
-    tag: "Deluxe Wing",
-    coords: { x: 76, y: 34 },
-    image: "/images/suite-deluxe.jpg",
-    description: "Warmly appointed double rooms with draped windows, seating chairs, and calm courtyard views.",
-    hours: "Check-in 2:00 PM",
-  },
-];
-
-const DINING_VENUES = [
-  {
-    title: "The Kumaon Terrace",
-    subtitle: "Regional & Homestyle Dining",
-    description: "Freshly cooked Pahadi dishes, comforting curries, and continental mornings overlooking the lawn.",
-    timing: "Breakfast 7:30 AM · Dinner 7:30 PM",
-    image: "/images/hotel-exterior.jpg",
-    icon: Utensils,
+    id: "hall",
+    name: "Party, Kitty & Birthday Hall",
+    tag: "Event Hall",
+    coords: { x: 60, y: 56 },
+    image: "/images/event-party-hall.jpg",
+    description: "Spacious indoor hall hosting family gatherings, kitty parties (₹3,000), and birthday setups (₹2,500).",
+    hours: "By Reservation",
   },
   {
-    title: "In-House Modular Kitchen",
-    subtitle: "Hygienic Fresh Prep",
-    description: "Purified water systems, granite prep counters, and custom family meal requests prepared fresh to order.",
-    timing: "Daily Custom Dining",
-    image: "/images/hotel-kitchen.jpg",
-    icon: Coffee,
-  },
-  {
-    title: "Evening Lawn & Bonfire",
-    subtitle: "Dusk Tea & Warmth",
-    description: "Unwind outdoors on the lawn with hot masala chai, fresh snacks, and acoustic campfire evenings.",
-    timing: "High Tea 5:00 PM · Bonfire 7:30 PM",
-    image: "/images/suite-classic.jpg",
-    icon: Flame,
+    id: "parking",
+    name: "Paved Courtyard & Gated Parking",
+    tag: "On-Site Parking",
+    coords: { x: 32, y: 74 },
+    image: "/images/courtyard-parking.jpg",
+    description: "Wide interlocking brick driveway with safe gated parking inside the property.",
+    hours: "24/7 Access",
   },
 ];
 
 const RETREAT_PACKAGES = [
   {
     id: "royal-safari",
-    title: "Corbett Wildlife Expedition",
-    nights: "3 Nights / 4 Days",
-    price: "₹38,500",
-    description: "Explore Dhikala & Bijrani with private jeep safaris, suites, and all freshly prepared meals.",
-    image: "/images/hotel-exterior.jpg",
-    inclusions: ["2 Private 4x4 Jeep Safaris", "Executive Forest Suite", "All Meals & Pre-Safari Boxes"],
-  },
-  {
-    id: "ayurveda-retreat",
-    title: "Himalayan Slow Retreat",
-    nights: "5 Nights / 6 Days",
-    price: "₹62,000",
-    description: "Restorative garden mornings, wholesome meals, and peaceful walks along quiet Bailpokhra trails.",
-    image: "/images/suite-serene.jpg",
-    inclusions: ["Balcony Sanctuary Suite", "Daily Nourishing Meals", "Morning Yoga & Trail Walks"],
-  },
-  {
-    id: "romantic-escape",
-    title: "Weekend Family Getaway",
+    title: "Family 1 BHK + Corbett Getaway",
     nights: "2 Nights / 3 Days",
-    price: "₹29,000",
-    description: "Relaxed Ramnagar stay designed for couples and families seeking calm lawns and personalized care.",
-    image: "/images/suite-classic.jpg",
-    inclusions: ["Deluxe or Comfort Suite", "Private Lawn Dinner Setup", "Flexible Late Check-Out"],
+    price: "₹9,000 + Safari",
+    description: "Family Room (1 BHK) at ₹4,500/night with Guests Self Kitchen, parking, and safari gate coordination.",
+    image: "/images/suite-deluxe.jpg",
+    inclusions: ["Family 1 BHK (₹4,500/night)", "Guests Self Kitchen Included", "Pool Access Add-On (₹150/person)"],
+  },
+  {
+    id: "group-villa",
+    title: "Large Family 2 BHK Celebration Retreat",
+    nights: "2 Nights / 3 Days",
+    price: "₹14,000 + Event",
+    description: "2-Bedroom Family BHK (₹7,000/night) ideal for reunions, birthdays, and kitty celebrations near Corbett.",
+    image: "/images/homestay-exterior.jpg",
+    inclusions: ["Family 2 BHK (₹7,000/night)", "Up to 6 Guests + Kitchen", "Party / Conference Hall Option"],
+  },
+  {
+    id: "solo-explorer",
+    title: "Single Bed Only & Budget Stay",
+    nights: "Flexible Stay",
+    price: "From ₹800 / night",
+    description: "Single bed on sharing basis (₹800/night) for guests who only want a clean bed to sleep, or Basic Room (₹2,000/night).",
+    image: "/images/room-twin-sharing.jpg",
+    inclusions: ["Single Bed Only (₹800/night)", "Reading Desk & High-Speed Wi-Fi", "Ramnagar Station Proximity"],
   },
 ];
 
 export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, onSelectPackage, allowedTabs }) {
+  const { formatPrice } = useCurrency();
+  const [services, setServices] = useState(SERVICE_CATALOG);
   const [activeZone, setActiveZone] = useState(SAFARI_ZONES[0]);
   const [activeSpot, setActiveSpot] = useState(GROUNDS_SPOTS[0]);
 
+  useEffect(() => {
+    let active = true;
+    fetchServices(SERVICE_CATALOG).then((rows) => {
+      if (active) setServices(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const allTabs = [
     { id: "safaris", label: "Corbett Safaris" },
-    { id: "grounds", label: "Estate Grounds" },
-    { id: "dining", label: "Dining & Kitchen" },
-    { id: "retreats", label: "Curated Retreats" },
+    { id: "grounds", label: "Pool & Property Grounds" },
+    { id: "retreats", label: "Packages & Event Rates" },
   ];
   const tabs = allowedTabs ? allTabs.filter((t) => allowedTabs.includes(t.id)) : allTabs;
 
@@ -165,13 +169,13 @@ export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, 
     <section className="section-pad bg-linen" id="experiences">
       <div className="container">
         <div className="row align-items-end mb-4">
-          <div className="col-lg-7">
+          <div className="col-lg-6">
             <span className="eyebrow-label">Life at Mulberry</span>
             <h2 className="editorial-heading">
               Crafted Around Stillness &amp; <em>Discovery.</em>
             </h2>
           </div>
-          <div className="col-lg-5 mt-3 mt-lg-0 d-flex flex-wrap gap-2 justify-content-lg-end">
+          <div className="col-lg-6 mt-3 mt-lg-0 d-flex flex-wrap gap-2 justify-content-lg-end">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -257,12 +261,12 @@ export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, 
           </div>
         )}
 
-        {/* TAB 2: ESTATE GROUNDS */}
+        {/* TAB 2: ESTATE GROUNDS & POOL */}
         {activeTab === "grounds" && (
           <div className="row g-4 align-items-stretch">
             <div className="col-lg-7">
               <div className="map-canvas-box">
-                <img src="/images/hotel-exterior.jpg" alt="Mulberry Hotel Grounds" />
+                <img src="/images/homestay-exterior.jpg" alt="Mulberry Homestay Grounds" />
                 {GROUNDS_SPOTS.map((spot) => (
                   <button
                     key={spot.id}
@@ -271,6 +275,7 @@ export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, 
                     style={{ left: `${spot.coords.x}%`, top: `${spot.coords.y}%` }}
                     onClick={() => setActiveSpot(spot)}
                     aria-label={spot.name}
+                    title={spot.name}
                   >
                     <MapPin size={14} />
                   </button>
@@ -294,11 +299,21 @@ export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, 
                       <span className="d-inline-flex align-items-center gap-1">
                         <Clock size={13} className="text-accent" /> {activeSpot.hours}
                       </span>
-                      <span>Click map pins to explore</span>
+                      <span>Click map pins to preview spaces</span>
                     </div>
-                    <Link to="/reserve" className="btn-espresso w-100">
-                      Reserve Your Stay <ArrowRight size={14} />
-                    </Link>
+                    <div className="d-flex flex-column gap-2">
+                      <Link to="/reserve" className="btn-espresso w-100">
+                        Reserve Your Stay <ArrowRight size={14} />
+                      </Link>
+                      <a
+                        href={HOTEL_INFO.googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-stone-outline w-100 justify-content-center"
+                      >
+                        <Navigation size={14} /> Open Exact Pin on Google Maps
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -306,69 +321,64 @@ export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, 
           </div>
         )}
 
-        {/* TAB 3: DINING & KITCHEN */}
-        {activeTab === "dining" && (
-          <div className="row g-4">
-            {DINING_VENUES.map((v) => {
-              const Icon = v.icon;
-              return (
-                <div key={v.title} className="col-lg-4 col-md-6">
+        {/* TAB 3: PACKAGES & EVENT RATES */}
+        {activeTab === "retreats" && (
+          <div className="d-flex flex-column gap-4">
+            <div className="row g-4">
+              {RETREAT_PACKAGES.map((pkg) => (
+                <div key={pkg.id} className="col-lg-4 col-md-6">
                   <div className="soneva-card h-100 d-flex flex-column">
                     <div className="soneva-media">
-                      <img src={v.image} alt={v.title} loading="lazy" />
-                      <span className="soneva-tag">{v.subtitle}</span>
+                      <img src={pkg.image} alt={pkg.title} loading="lazy" />
+                      <span className="soneva-tag">{pkg.nights}</span>
                     </div>
                     <div className="p-4 d-flex flex-column flex-grow-1">
-                      <div className="d-flex align-items-center gap-2 x-small text-accent fw-medium mb-2">
-                        <Icon size={14} />
-                        <span>{v.timing}</span>
+                      <h3 className="font-serif fs-3 mb-1">{pkg.title}</h3>
+                      <div className="mb-3">
+                        <strong className="font-serif fs-4 text-ink">{pkg.price}</strong>
                       </div>
-                      <h3 className="font-serif fs-3 mb-2">{v.title}</h3>
-                      <p className="text-secondary-stone small mb-0 flex-grow-1">{v.description}</p>
+                      <p className="text-secondary-stone small mb-3">{pkg.description}</p>
+                      <ul className="list-unstyled d-flex flex-column gap-1 mb-4 flex-grow-1">
+                        {pkg.inclusions.map((inc) => (
+                          <li key={inc} className="x-small text-secondary-stone d-flex align-items-center gap-2">
+                            <Check size={13} className="text-accent flex-shrink-0" />
+                            <span>{inc}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        className="btn-stone-outline w-100 mt-auto"
+                        onClick={() => onSelectPackage && onSelectPackage(pkg)}
+                      >
+                        Inquire Package <ArrowRight size={14} />
+                      </button>
                     </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              ))}
+            </div>
 
-        {/* TAB 4: CURATED RETREATS */}
-        {activeTab === "retreats" && (
-          <div className="row g-4">
-            {RETREAT_PACKAGES.map((pkg) => (
-              <div key={pkg.id} className="col-lg-4 col-md-6">
-                <div className="soneva-card h-100 d-flex flex-column">
-                  <div className="soneva-media">
-                    <img src={pkg.image} alt={pkg.title} loading="lazy" />
-                    <span className="soneva-tag">{pkg.nights}</span>
-                  </div>
-                  <div className="p-4 d-flex flex-column flex-grow-1">
-                    <h3 className="font-serif fs-3 mb-1">{pkg.title}</h3>
-                    <div className="mb-3">
-                      <span className="x-small text-muted-stone">From </span>
-                      <strong className="font-serif fs-4 text-ink">{pkg.price}</strong>
-                    </div>
-                    <p className="text-secondary-stone small mb-3">{pkg.description}</p>
-                    <ul className="list-unstyled d-flex flex-column gap-1 mb-4 flex-grow-1">
-                      {pkg.inclusions.map((inc) => (
-                        <li key={inc} className="x-small text-secondary-stone d-flex align-items-center gap-2">
-                          <Check size={13} className="text-accent flex-shrink-0" />
-                          <span>{inc}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <button
-                      type="button"
-                      className="btn-stone-outline w-100 mt-auto"
-                      onClick={() => onSelectPackage && onSelectPackage(pkg)}
-                    >
-                      Inquire Package <ArrowRight size={14} />
-                    </button>
-                  </div>
-                </div>
+            <div className="p-4 rounded border bg-paper" style={{ borderColor: "var(--line)" }}>
+              <div className="x-small text-uppercase tracking-wide text-accent fw-semibold mb-3">
+                <Sparkles size={13} className="me-1" /> Official Services &amp; Facility Add-On Rates
               </div>
-            ))}
+              <div className="row g-3">
+                {services.map((svc) => (
+                  <div key={svc.id} className="col-sm-6 col-lg-4">
+                    <div className="d-flex justify-content-between align-items-center p-2 border-bottom" style={{ borderColor: "var(--line)" }}>
+                      <div>
+                        <div className="small fw-medium text-ink">{svc.name}</div>
+                        <div className="x-small text-muted-stone">{svc.detail}</div>
+                      </div>
+                      <strong className="font-serif fs-5 text-ink text-nowrap ms-2">
+                        {formatPrice(svc.price)}
+                      </strong>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>

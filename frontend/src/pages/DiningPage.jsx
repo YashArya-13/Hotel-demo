@@ -1,52 +1,64 @@
-import React from "react";
-import { Utensils, Coffee, Flame, ArrowRight, Sun, Droplet, Wind } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Utensils, ChefHat, Flame, ArrowRight, Sun, Droplet, Calendar } from "lucide-react";
+import { WEEKLY_MENU, fetchWeeklyMenu } from "../services/hotelService";
 import { Link } from "../context/RouterContext";
 import PageHeader from "../components/PageHeader";
 
 export default function DiningPage() {
+  const [weeklyMenu, setWeeklyMenu] = useState(WEEKLY_MENU);
+
+  useEffect(() => {
+    let active = true;
+    fetchWeeklyMenu(WEEKLY_MENU).then((rows) => {
+      if (active) setWeeklyMenu(rows);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const venues = [
     {
-      title: "The Kumaon Terrace",
-      subtitle: "Regional & Homestyle Dining",
+      title: "Veranda & Turf Dining Terrace",
+      subtitle: "Evening Fairy-Lit Dining",
       description:
-        "Freshly cooked Pahadi dishes, comforting North Indian curries, and continental breakfasts overlooking the lawn.",
-      timing: "Breakfast 7:30 AM – 10:30 AM · Dinner 7:30 PM – 10:30 PM",
-      image: "/images/hotel-exterior.jpg",
+        "Covered outdoor wooden seating over green turf lit with warm string lights — ideal for breakfast, afternoon tea, and family dinners.",
+      timing: "Breakfast · Lunch · Dinner Daily",
+      image: "/images/dining-terrace.jpg",
       icon: Utensils,
     },
     {
-      title: "In-House Modular Kitchen",
-      subtitle: "Hygienic Fresh Prep",
+      title: "Guests Self Kitchen",
+      subtitle: "Modular Kitchen (1 BHK & 2 BHK)",
       description:
-        "Purified water systems, granite prep counters, and bespoke vegetarian, Jain, or family meals prepared fresh to order.",
-      timing: "Open Daily · Room Service & Custom Requests",
+        "Equipped with granite prep counters, 3-burner stove, water purifier, and storage — included inside our Family 1 BHK & 2 BHK stays.",
+      timing: "24/7 Self-Prep for Family BHK Guests",
       image: "/images/hotel-kitchen.jpg",
-      icon: Coffee,
+      icon: ChefHat,
     },
     {
-      title: "Evening Lawn & Bonfire",
-      subtitle: "Dusk Tea & Warmth",
+      title: "Banquet, Kitty & Celebration Hall",
+      subtitle: "Group & Event Dining",
       description:
-        "Unwind outdoors on the lush front lawn with hot masala chai, crispy pakoras, and evening campfire warmth.",
-      timing: "High Tea 5:00 PM · Bonfire 7:30 PM",
-      image: "/images/suite-classic.jpg",
+        "Spacious indoor dining & gathering hall available for group meals, birthday celebrations, kitty parties, and team retreats.",
+      timing: "By Advance Booking",
+      image: "/images/event-party-hall.jpg",
       icon: Flame,
     },
   ];
 
   const rhythms = [
-    { icon: Sun, title: "Morning Sunlight & Yoga", desc: "Start gently with Ramnagar fresh air on the open front lawn." },
-    { icon: Droplet, title: "Pre-Safari Breakfast Hampers", desc: "Freshly packed breakfast boxes ready by 5:30 AM for dawn safari departures." },
-    { icon: Wind, title: "Custom Family Menus", desc: "Speak with our kitchen hosts for tailored children's or dietary meal requests." },
+    { icon: Sun, title: "Home-Style Daily Meals", desc: "Fresh rotis, seasonal vegetables, and slow-cooked Kumaoni dals served hot each day." },
+    { icon: Droplet, title: "Pre-Safari Breakfast Boxes", desc: "Packed tea, parathas, or sandwiches ready before 5:30 AM Corbett departures." },
+    { icon: Calendar, title: "Fixed Weekly Comfort Menu", desc: "Thoughtfully varied Monday to Sunday menu featuring local Uttarakhand specialities." },
   ];
 
   return (
     <div>
       <PageHeader
-        eyebrow="Dining & Kitchen"
-        title="Wholesome Flavours,"
-        highlight="Prepared Fresh."
-        subtitle="Clean homestyle hospitality, regional Kumaoni cuisine, and open-lawn evenings."
+        eyebrow="Dining, Self Kitchen & Menu"
+        title="Home-Style Meals &"
+        highlight="Guests Self Kitchen."
+        subtitle="Enjoy cooked daily Indian & Kumaoni meals or cook your own family favourites in our modular kitchen."
       />
 
       <section className="section-pad bg-linen">
@@ -75,7 +87,47 @@ export default function DiningPage() {
             })}
           </div>
 
-          <div className="row g-4 pt-4 border-top" style={{ borderColor: "var(--line)" }}>
+          {/* Weekly Homestyle Menu Table */}
+          <div className="p-4 p-md-5 rounded border bg-paper mb-5" style={{ borderColor: "var(--line)" }}>
+            <div className="row align-items-end mb-4">
+              <div className="col-lg-8">
+                <span className="eyebrow-label">Weekly Homestay Menu</span>
+                <h2 className="editorial-heading">
+                  Monday to Sunday <em>Home-Style Table.</em>
+                </h2>
+              </div>
+              <div className="col-lg-4 text-lg-end mt-2 mt-lg-0">
+                <Link to="/gallery" className="x-small fw-semibold text-accent">
+                  View Original Menu Poster →
+                </Link>
+              </div>
+            </div>
+
+            <div className="table-responsive">
+              <table className="table align-middle mb-0" style={{ borderColor: "var(--line)" }}>
+                <thead>
+                  <tr className="x-small text-uppercase tracking-wide text-muted-stone">
+                    <th scope="col">Day</th>
+                    <th scope="col">Breakfast</th>
+                    <th scope="col">Lunch</th>
+                    <th scope="col">Dinner</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {weeklyMenu.map((row) => (
+                    <tr key={row.day} className="small">
+                      <td className="fw-semibold text-ink">{row.day}</td>
+                      <td className="text-secondary-stone">{row.breakfast}</td>
+                      <td className="text-secondary-stone">{row.lunch}</td>
+                      <td className="text-secondary-stone">{row.dinner}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="row g-4 pt-2">
             {rhythms.map((item) => {
               const Icon = item.icon;
               return (
@@ -91,8 +143,12 @@ export default function DiningPage() {
           </div>
 
           <div className="text-center mt-5">
-            <Link to="/reserve" state={{ message: "[Dining Preference: In-house meals / pre-safari breakfast box]" }} className="btn-espresso">
-              Reserve Stay with Dining Notes <ArrowRight size={14} />
+            <Link
+              to="/reserve?suite=1"
+              state={{ room_type: 1, message: "[Interested in Family Room with Guests Self Kitchen / Home-style meals]" }}
+              className="btn-espresso"
+            >
+              Book Family Suite with Self Kitchen <ArrowRight size={14} />
             </Link>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { X, Printer, Calendar, MapPin, QrCode, Phone, Mail, CheckCircle, FileDown } from "lucide-react";
 import { generateBookingPdf } from "../utils/bookingPdf";
+import { HOTEL_INFO } from "../services/hotelService";
 import { useCurrency } from "../context/CurrencyContext";
 
 export default function BookingVoucherModal({ booking, onClose }) {
@@ -27,7 +28,7 @@ export default function BookingVoucherModal({ booking, onClose }) {
       "METHOD:PUBLISH",
       "BEGIN:VEVENT",
       `SUMMARY:Stay at Mulberry Hotel & Reserve (${booking.room_type_name || "Suite"})`,
-      `DESCRIPTION:Reservation Reference #${booking.id}\\nGuest: ${booking.guest_name}\\nSuite: ${booking.room_type_name}\\nConcierge: +91 95488 14363`,
+      `DESCRIPTION:Reservation Reference #${booking.id}\\nGuest: ${booking.guest_name}\\nSuite: ${booking.room_type_name}\\nDirections: ${HOTEL_INFO.googleMapsUrl}\\nConcierge: +91 95488 14363`,
       "LOCATION:Bailpokhra, Ramnagar, Nainital District, Uttarakhand, 244715, India",
       `DTSTART;VALUE=DATE:${checkInClean}`,
       `DTEND;VALUE=DATE:${checkOutClean}`,
@@ -50,7 +51,7 @@ export default function BookingVoucherModal({ booking, onClose }) {
     const end = booking.check_out.replace(/-/g, "");
     const title = encodeURIComponent(`Stay at Mulberry Hotel & Reserve (${booking.room_type_name})`);
     const details = encodeURIComponent(
-      `Reservation #${booking.id}\nGuest: ${booking.guest_name}\nSuite: ${booking.room_type_name}\nConcierge: +91 95488 14363`
+      `Reservation #${booking.id}\nGuest: ${booking.guest_name}\nSuite: ${booking.room_type_name}\nDirections: ${HOTEL_INFO.googleMapsUrl}\nConcierge: +91 95488 14363`
     );
     const location = encodeURIComponent("Bailpokhra, Ramnagar, Nainital District, Uttarakhand, 244715, India");
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}&location=${location}`;
@@ -110,8 +111,12 @@ export default function BookingVoucherModal({ booking, onClose }) {
 
             <div className="col-sm-6">
               <div className="p-3 rounded border bg-linen" style={{ borderColor: "var(--line)" }}>
-                <span className="x-small text-uppercase tracking-wide text-muted-stone">Suite</span>
-                <div className="font-serif fs-4 text-ink mt-1">{booking.room_type_name}</div>
+                <span className="x-small text-uppercase tracking-wide text-muted-stone">
+                  {!booking.room_type_id && !booking.room_type ? "Booking Package" : "Suite"}
+                </span>
+                <div className="font-serif fs-4 text-ink mt-1">
+                  {booking.room_type_name || "Homestay Services Only"}
+                </div>
                 <div className="small text-secondary-stone mt-1">
                   <div>Guests: {booking.guests}</div>
                   <div>Status: {booking.status || "Pending Confirmation"}</div>
@@ -122,16 +127,24 @@ export default function BookingVoucherModal({ booking, onClose }) {
 
           <div className="p-3 rounded border mb-4 d-flex justify-content-around text-center" style={{ borderColor: "var(--line)" }}>
             <div>
-              <span className="x-small text-uppercase tracking-wide text-muted-stone d-block">Check-In</span>
+              <span className="x-small text-uppercase tracking-wide text-muted-stone d-block">
+                {!booking.room_type_id && !booking.room_type ? "Visit / Event Date" : "Check-In"}
+              </span>
               <strong className="font-serif fs-4 text-ink">{booking.check_in}</strong>
-              <small className="d-block text-muted-stone">From 2:00 PM</small>
+              <small className="d-block text-muted-stone">
+                {!booking.room_type_id && !booking.room_type ? "Day / Event Slot" : "From 2:00 PM"}
+              </small>
             </div>
-            <div className="border-end" style={{ borderColor: "var(--line)" }}></div>
-            <div>
-              <span className="x-small text-uppercase tracking-wide text-muted-stone d-block">Check-Out</span>
-              <strong className="font-serif fs-4 text-ink">{booking.check_out}</strong>
-              <small className="d-block text-muted-stone">Until 11:00 AM</small>
-            </div>
+            {Boolean(booking.room_type_id || booking.room_type) && (
+              <>
+                <div className="border-end" style={{ borderColor: "var(--line)" }}></div>
+                <div>
+                  <span className="x-small text-uppercase tracking-wide text-muted-stone d-block">Check-Out</span>
+                  <strong className="font-serif fs-4 text-ink">{booking.check_out}</strong>
+                  <small className="d-block text-muted-stone">Until 11:00 AM</small>
+                </div>
+              </>
+            )}
           </div>
 
           {booking.message && (
@@ -147,9 +160,14 @@ export default function BookingVoucherModal({ booking, onClose }) {
 
           <div className="d-flex justify-content-between align-items-center pt-4 border-top gap-3 flex-wrap" style={{ borderColor: "var(--line)" }}>
             <div className="small text-secondary-stone max-w-400">
-              <div className="fw-medium text-ink mb-1 d-flex align-items-center gap-1">
-                <MapPin size={14} className="text-accent" /> Bailpokhra, Ramnagar, Nainital, Uttarakhand 244715
-              </div>
+              <a
+                href={HOTEL_INFO.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fw-medium text-ink mb-1 d-inline-flex align-items-center gap-1 text-decoration-none"
+              >
+                <MapPin size={14} className="text-accent" /> Bailpokhra, Ramnagar, Nainital, Uttarakhand 244715 · View on Google Maps
+              </a>
               <div>Present folio reference #{booking.id} at reception upon arrival.</div>
             </div>
             <div className="text-center p-2 rounded border bg-linen" style={{ borderColor: "var(--line)" }}>

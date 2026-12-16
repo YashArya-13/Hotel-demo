@@ -117,7 +117,10 @@ export function generateBookingPdf(booking, formattedTotal) {
   doc.text("GUEST & RESERVATION DETAILS", margin, cursorY);
   cursorY += 3;
 
-  const durationLabel = `${booking.nights} ${Number(booking.nights) === 1 ? "Night" : "Nights"}`;
+  const isServicesOnly = !booking.room_type_id && !booking.room_type;
+  const durationLabel = isServicesOnly
+    ? "Single Day / Event Slot"
+    : `${booking.nights} ${Number(booking.nights) === 1 ? "Night" : "Nights"}`;
   const totalDisplay =
     formattedTotal || `INR ${Number(booking.estimated_total || 0).toLocaleString("en-IN")}`;
   const selectedServicesText =
@@ -154,9 +157,19 @@ export function generateBookingPdf(booking, formattedTotal) {
       ["Customer Name", String(booking.guest_name || "-")],
       ["Email Address", String(booking.email || "-")],
       ["Contact Number", String(booking.phone || "-")],
-      ["Room / Sanctuary Type", String(booking.room_type_name || "-")],
-      ["Check-In Date", `${booking.check_in} (From ${HOTEL_INFO.checkIn})`],
-      ["Check-Out Date", `${booking.check_out} (Until ${HOTEL_INFO.checkOut})`],
+      [
+        isServicesOnly ? "Booking Category" : "Room / Sanctuary Type",
+        String(booking.room_type_name || (isServicesOnly ? "Homestay Services Only" : "-")),
+      ],
+      [
+        isServicesOnly ? "Visit / Event Date" : "Check-In Date",
+        isServicesOnly
+          ? String(booking.check_in || "-")
+          : `${booking.check_in} (From ${HOTEL_INFO.checkIn})`,
+      ],
+      ...(isServicesOnly
+        ? []
+        : [["Check-Out Date", `${booking.check_out} (Until ${HOTEL_INFO.checkOut})`]]),
       ["Duration", durationLabel],
       ["Number of Guests", `${booking.guests} ${Number(booking.guests) === 1 ? "Guest" : "Guests"}`],
       ["Selected Services", selectedServicesText],
@@ -212,7 +225,7 @@ export function generateBookingPdf(booking, formattedTotal) {
   doc.setTextColor(215, 222, 217);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.8);
-  doc.text(HOTEL_INFO.address, margin, footerTop + 13.5);
+  doc.text(`${HOTEL_INFO.address}   ·   Map: ${HOTEL_INFO.googleMapsUrl}`, margin, footerTop + 13.5);
   doc.text(
     `Front Desk / WhatsApp: +${getOwnerWhatsappNumber()}   ·   Email: ${HOTEL_INFO.email}`,
     margin,

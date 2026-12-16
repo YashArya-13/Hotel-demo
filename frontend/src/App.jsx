@@ -9,9 +9,11 @@ import Home from "./pages/Home";
 const SuitesPage = lazy(() => import("./pages/SuitesPage"));
 const ExperiencesPage = lazy(() => import("./pages/ExperiencesPage"));
 const DiningPage = lazy(() => import("./pages/DiningPage"));
+const AttractionsPage = lazy(() => import("./pages/AttractionsPage"));
 const GalleryPage = lazy(() => import("./pages/GalleryPage"));
 const ReservePage = lazy(() => import("./pages/ReservePage"));
 const ConciergePage = lazy(() => import("./pages/ConciergePage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 const AiConciergeModal = lazy(() => import("./components/AiConciergeModal"));
 
 class ErrorBoundary extends React.Component {
@@ -69,12 +71,16 @@ function AppShell() {
         return <ExperiencesPage />;
       case "/dining":
         return <DiningPage />;
+      case "/attractions":
+        return <AttractionsPage />;
       case "/gallery":
         return <GalleryPage />;
       case "/reserve":
         return <ReservePage />;
       case "/concierge":
         return <ConciergePage />;
+      case "/admin":
+        return <AdminPage />;
       case "/":
       default:
         return <Home />;

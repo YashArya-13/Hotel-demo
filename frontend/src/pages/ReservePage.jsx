@@ -1,11 +1,25 @@
-import React from "react";
-import { ROOMS } from "../services/hotelService";
+import React, { useEffect, useState } from "react";
+import { ROOMS, SERVICE_CATALOG, fetchRooms, fetchServices } from "../services/hotelService";
 import { useRouter } from "../context/RouterContext";
 import PageHeader from "../components/PageHeader";
 import BookingForm from "../components/BookingForm";
 
 export default function ReservePage() {
   const { searchParams, routeState } = useRouter();
+  const [rooms, setRooms] = useState(ROOMS);
+  const [services, setServices] = useState(SERVICE_CATALOG);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchRooms(ROOMS), fetchServices(SERVICE_CATALOG)]).then(([liveRooms, liveServices]) => {
+      if (!active) return;
+      setRooms(liveRooms);
+      setServices(liveServices);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const suiteFromQuery = searchParams.get("suite");
   const checkInFromQuery = searchParams.get("checkIn");
@@ -31,7 +45,7 @@ export default function ReservePage() {
 
       <section className="section-pad bg-linen">
         <div className="container">
-          <BookingForm rooms={ROOMS} prefillData={prefillData} hideTitle />
+          <BookingForm rooms={rooms} services={services} prefillData={prefillData} hideTitle />
         </div>
       </section>
     </div>

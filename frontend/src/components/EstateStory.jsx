@@ -2,10 +2,10 @@ import React from "react";
 
 export default function EstateStory() {
   const highlights = [
-    { value: "10 Acres", label: "Bailpokhra Grounds" },
+    { value: "6 Room Tiers", label: "From ₹800 to ₹7,000" },
+    { value: "Self Kitchen", label: "In 1 & 2 BHK Suites" },
+    { value: "Indoor Pool", label: "On-Demand Access" },
     { value: "15 Mins", label: "To Corbett Gates" },
-    { value: "4 Suites", label: "Quiet Chambers" },
-    { value: "4.9 / 5", label: "Guest Rating" },
   ];
 
   return (
@@ -17,28 +17,28 @@ export default function EstateStory() {
               <div className="col-12">
                 <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
                   <img
-                    src="/images/hotel-exterior.jpg"
-                    alt="Mulberry Hotel Architecture and Lawn"
+                    src="/images/homestay-exterior.jpg"
+                    alt="Mulberry Homestay Sunset Facade and Terraced Garden"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
                   />
                 </div>
               </div>
               <div className="col-6">
-                <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
+                <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "4 / 3" }}>
                   <img
-                    src="/images/suite-serene.jpg"
-                    alt="Mulberry Hotel Sanctuary Suite"
+                    src="/images/swimming-pool.jpg"
+                    alt="Mulberry Homestay Indoor Swimming Pool"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
                   />
                 </div>
               </div>
               <div className="col-6">
-                <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
+                <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "4 / 3" }}>
                   <img
-                    src="/images/hotel-kitchen.jpg"
-                    alt="Mulberry Hotel Kitchen"
+                    src="/images/dining-terrace.jpg"
+                    alt="Veranda Turf Dining Terrace"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
                   />
@@ -48,21 +48,21 @@ export default function EstateStory() {
           </div>
 
           <div className="col-lg-6 ps-lg-5">
-            <span className="eyebrow-label">Our Story</span>
+            <span className="eyebrow-label">Welcome to Mulberry Homestay</span>
             <h2 className="editorial-heading mb-4">
-              Unhurried Hospitality in the <em>Foothills of Kumaon.</em>
+              Warm Family Stays in the <em>Foothills of Kumaon.</em>
             </h2>
             <p className="text-secondary-stone mb-3">
-              Set amid open green lawns and quiet trees in Bailpokhra, Mulberry Hotel &amp; Private Reserve blends clean contemporary comfort with genuine mountain warmth.
+              Set in peaceful Bailpokhra near Jim Corbett National Park, Mulberry Homestay offers everything from budget solo sharing beds to full 1 BHK and 2 BHK family suites with private Guests Self Kitchens.
             </p>
             <p className="text-secondary-stone mb-4">
-              Wake early for 4x4 safaris into Dhikala and Bijrani, return to freshly prepared home-cooked meals from our modular kitchen, and spend unhurried evenings out on the lawn.
+              Enjoy gated courtyard parking, high-speed Wi-Fi, an indoor swimming pool, home-style Monday-to-Sunday meals, and spacious celebration &amp; conference halls.
             </p>
 
             <div className="row g-4 pt-3 border-top" style={{ borderColor: "var(--line)" }}>
               {highlights.map((item) => (
                 <div className="col-6 col-sm-3" key={item.label}>
-                  <div className="font-serif fs-3 text-ink lh-1">{item.value}</div>
+                  <div className="font-serif fs-4 text-ink lh-1">{item.value}</div>
                   <div className="x-small text-muted-stone mt-1">{item.label}</div>
                 </div>
               ))}

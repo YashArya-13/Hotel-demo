@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@emailjs/browser": "^5.0.3",
+    "@supabase/supabase-js": "^2.120.1",
     "bootstrap": "^5.3.9",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",

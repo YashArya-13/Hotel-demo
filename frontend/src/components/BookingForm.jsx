@@ -1,8 +1,12 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
+  HOTEL_INFO,
+  SERVICE_CATALOG,
+  calculateServicesCost,
   createBooking,
   validateReservationInput,
   getSavedBookings,
+  getIndiaTodayStr,
   resolveRoomImage,
   buildOwnerWhatsappUrl,
   buildCustomerWhatsappUrl,
@@ -29,10 +33,29 @@ import {
   Loader2,
 } from "lucide-react";
 
-const getTodayStr = () => new Date().toISOString().slice(0, 10);
-const getTomorrowStr = () => new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+const getTodayStr = () => getIndiaTodayStr();
+const addOneDay = (dateStr) => {
+  const base = new Date(`${dateStr || getTodayStr()}T00:00:00Z`);
+  base.setUTCDate(base.getUTCDate() + 1);
+  return base.toISOString().slice(0, 10);
+};
+const getTomorrowStr = () => addOneDay(getTodayStr());
 
-export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
+function deriveInitialMode(prefill) {
+  if (prefill?.bookingMode && ["room", "both", "services"].includes(prefill.bookingMode)) {
+    return prefill.bookingMode;
+  }
+  if (Array.isArray(prefill?.selectedServices) && prefill.selectedServices.length > 0 && !prefill?.room_type) {
+    return "services";
+  }
+  if (prefill?.room_type && !(Array.isArray(prefill?.selectedServices) && prefill.selectedServices.length > 0)) {
+    return "room";
+  }
+  return "both";
+}
+
+export default function BookingForm({ rooms, services, prefillData, hideTitle = false }) {
+  const activeServices = Array.isArray(services) && services.length ? services : SERVICE_CATALOG;
   const { formatPrice } = useCurrency();
   const [form, setForm] = useState(() => ({
     guest_name: "",
@@ -43,7 +66,7 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
     check_out: getTomorrowStr(),
     guests: 2,
     message: "",
-    website: "", // Honeypot trap field
+    website: "",
   }));
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
@@ -56,17 +79,20 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
   const [voucherBooking, setVoucherBooking] = useState(null);
   const [turnstileToken, setTurnstileToken] = useState("");
 
+  const [bookingMode, setBookingMode] = useState(() => deriveInitialMode(prefillData));
   const [paymentOption, setPaymentOption] = useState("hotel");
+  const [selectedServices, setSelectedServices] = useState([]);
   const [safariRequested, setSafariRequested] = useState(false);
   const [transferRequested, setTransferRequested] = useState(false);
-  const [celebrationRequested, setCelebrationRequested] = useState(false);
 
   const lastSubmittedRef = useRef("");
   const today = getTodayStr();
   const turnstileEnabled = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim());
+  const isServicesOnly = bookingMode === "services";
 
   useEffect(() => {
     if (prefillData) {
+      setBookingMode(deriveInitialMode(prefillData));
       setForm((prev) => ({
         ...prev,
         check_in: prefillData.check_in || prev.check_in,
@@ -76,8 +102,27 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
         message: prefillData.message ? prefillData.message : prev.message,
       }));
       if (prefillData.safariRequested) setSafariRequested(true);
+      if (Array.isArray(prefillData.selectedServices) && prefillData.selectedServices.length > 0) {
+        setSelectedServices((prev) => Array.from(new Set([...prev, ...prefillData.selectedServices])));
+      }
     }
   }, [prefillData]);
+
+  const handleModeChange = (nextMode) => {
+    setBookingMode(nextMode);
+    setError("");
+    setFieldErrors({});
+    if (nextMode === "room") {
+      setSelectedServices([]);
+    } else if (nextMode === "services") {
+      // Auto-select first service if none checked yet so preview updates helpfully
+      if (selectedServices.length === 0 && activeServices[0]) {
+        setSelectedServices([activeServices[0].id]);
+      }
+    } else if (nextMode === "both" && !form.room_type && rooms[0]?.id) {
+      setForm((p) => ({ ...p, room_type: String(rooms[0].id) }));
+    }
+  };
 
   const update = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -90,34 +135,75 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
     });
   };
 
+  const toggleService = (id) => {
+    setError("");
+    setFieldErrors((prev) => {
+      if (!prev.services) return prev;
+      const next = { ...prev };
+      delete next.services;
+      return next;
+    });
+    setSelectedServices((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
   const currentRoom = useMemo(
     () => rooms.find((r) => String(r.id) === String(form.room_type)) || rooms[0],
     [rooms, form.room_type]
   );
 
+  const featuredService = useMemo(
+    () =>
+      activeServices.find((s) => selectedServices.includes(s.id)) ||
+      activeServices[0],
+    [activeServices, selectedServices]
+  );
+
   const calculation = useMemo(() => {
-    if (!form.check_in || !form.check_out || !currentRoom) return null;
+    if (!form.check_in) return null;
+    const effectiveCheckOut = isServicesOnly ? addOneDay(form.check_in) : form.check_out;
+    if (!effectiveCheckOut) return null;
     const start = new Date(form.check_in);
-    const end = new Date(form.check_out);
-    const nights = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000));
+    const end = new Date(effectiveCheckOut);
+    const nights = isServicesOnly
+      ? 1
+      : Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000));
     if (isNaN(nights) || nights <= 0) return null;
-    const nightly = Number(currentRoom.price_per_night) || 0;
-    const total = nightly * nights;
-    return { nights, nightly, total, deposit: Math.round(total * 0.1) };
-  }, [form.check_in, form.check_out, currentRoom]);
+
+    const nightly = isServicesOnly || !currentRoom ? 0 : Number(currentRoom.price_per_night) || 0;
+    const roomTotal = isServicesOnly ? 0 : nightly * nights;
+    const effectiveServiceIds = bookingMode === "room" ? [] : selectedServices;
+    const { total: servicesTotal, labels: serviceLabels } = calculateServicesCost(
+      effectiveServiceIds,
+      Number(form.guests) || 1,
+      activeServices
+    );
+    const total = roomTotal + servicesTotal;
+    return { nights, nightly, roomTotal, servicesTotal, serviceLabels, total };
+  }, [
+    form.check_in,
+    form.check_out,
+    form.guests,
+    currentRoom,
+    selectedServices,
+    activeServices,
+    bookingMode,
+    isServicesOnly,
+  ]);
 
   async function handleSharePdfToCustomer() {
     if (!created || !pdfArtifact) return;
     if (navigator.canShare && navigator.canShare({ files: [pdfArtifact.file] })) {
       try {
         await navigator.share({
-          title: `Mulberry Hotel Reservation ${created.reference}`,
+          title: `Mulberry Homestay Reservation ${created.reference}`,
           text: `Reservation PDF (${created.status}) for ${created.guest_name}`,
           files: [pdfArtifact.file],
         });
         return;
       } catch {
-        // Fallback smoothly to WhatsApp link
+        // Fallback cleanly to customer WhatsApp URL
       }
     }
     window.open(
@@ -133,7 +219,6 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
 
     setError("");
 
-    // Honeypot check
     if (form.website.trim()) {
       return setError("Automated submission rejected.");
     }
@@ -142,51 +227,71 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
       return setError("Please complete the human verification challenge before submitting.");
     }
 
-    const extras = [];
-    if (safariRequested) extras.push("Jim Corbett Safari permit coordination");
-    if (transferRequested) extras.push("Private airport / station chauffeur");
-    if (celebrationRequested) extras.push("Celebration arrangement");
+    const activeServiceIdsForBooking = bookingMode === "room" ? [] : selectedServices;
+    const { total: serviceCharges, labels: serviceLabels } = calculateServicesCost(
+      activeServiceIdsForBooking,
+      Number(form.guests) || 1,
+      activeServices
+    );
 
-    const paymentLabel =
-      paymentOption === "card_deposit" ? "10% Priority Guarantee Requested" : "Pay on Arrival";
+    const requestAddons = [];
+    if (safariRequested) requestAddons.push("Jim Corbett Safari permit coordination");
+    if (transferRequested) requestAddons.push("Pickup / Railway station transfer");
+    if (paymentOption === "card_deposit") requestAddons.push("10% Priority Guarantee Hold Requested");
+
+    const extras = [...serviceLabels, ...requestAddons];
+    const cleanUserNotes = (form.message || "").trim();
+    const combinedNotes = [
+      cleanUserNotes,
+      requestAddons.length ? `Requests: ${requestAddons.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
+    const effectiveCheckOut = isServicesOnly ? addOneDay(form.check_in) : form.check_out;
 
     const candidatePayload = {
+      booking_mode: bookingMode,
       guest_name: form.guest_name,
       email: form.email,
       phone: form.phone,
-      room_type: Number(form.room_type),
+      room_type: isServicesOnly ? null : Number(form.room_type),
       check_in: form.check_in,
-      check_out: form.check_out,
+      check_out: effectiveCheckOut,
       guests: Number(form.guests),
-      payment_mode: paymentLabel,
+      service_ids: activeServiceIdsForBooking,
+      service_charges: serviceCharges,
+      // Supabase create_booking RPC strictly enforces 'Pay on Arrival'
+      payment_mode: "Pay on Arrival",
       extras,
-      notes: (form.message || "").trim(),
-      message: [(form.message || "").trim(), `[${[...extras, paymentLabel].join("; ")}]`]
+      notes: combinedNotes.slice(0, 1000),
+      message: [cleanUserNotes, `[${[...extras, "Pay on Arrival"].join("; ")}]`]
         .filter(Boolean)
-        .join("\n"),
+        .join("\n")
+        .slice(0, 1000),
     };
 
-    const validationErrors = validateReservationInput(candidatePayload);
+    const validationErrors = validateReservationInput(candidatePayload, rooms);
     if (Object.keys(validationErrors).length > 0) {
       setFieldErrors(validationErrors);
       return setError(Object.values(validationErrors)[0]);
     }
 
-    // Duplicate submission prevention
     const signature = [
+      bookingMode,
       form.guest_name.trim().toLowerCase(),
       form.email.trim().toLowerCase(),
       form.phone.replace(/\D/g, ""),
-      form.room_type,
+      isServicesOnly ? "services-only" : form.room_type,
       form.check_in,
-      form.check_out,
+      effectiveCheckOut,
       form.guests,
       extras.join(","),
     ].join("|");
 
     if (lastSubmittedRef.current === signature && created) {
       return setError(
-        `Reservation ${created.reference} for these exact details was already submitted. Modify your dates or suite if creating a new booking.`
+        `Reservation ${created.reference} for these exact details was already submitted. Modify dates or room if creating a new booking.`
       );
     }
 
@@ -197,7 +302,10 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
     setOwnerWaUrl("");
 
     try {
-      const result = createBooking(candidatePayload);
+      const result = await createBooking(candidatePayload, {
+        rooms,
+        services: activeServices,
+      });
       const formattedTotal = formatPrice(result.estimated_total);
       const pdf = generateBookingPdf(result, formattedTotal);
       pdf.download();
@@ -210,7 +318,6 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
       setSavedBookings(getSavedBookings());
       setDeliveryStatus({ state: "sending" });
 
-      // Open Owner WhatsApp immediately inside submit interaction
       window.open(waUrl, "_blank", "noopener,noreferrer");
 
       const dispatchRes = await dispatchBookingPdf({
@@ -225,10 +332,7 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
       setDeliveryStatus({
         state: "done",
         emailSent: Boolean(dispatchRes?.email?.sent),
-        emailProvider: dispatchRes?.email?.provider || "",
-        pdfAttached: Boolean(dispatchRes?.email?.pdfAttached),
         emailNote: dispatchRes?.email?.note || "",
-        emailReason: dispatchRes?.email?.reason || "",
         whatsappSent: Boolean(dispatchRes?.whatsapp?.sent),
       });
     } catch (err) {
@@ -242,9 +346,9 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
     if (!bookingData) return "#";
     const start = bookingData.check_in.replace(/-/g, "");
     const end = bookingData.check_out.replace(/-/g, "");
-    const title = encodeURIComponent(`Stay at Mulberry Hotel (${bookingData.room_type_name})`);
+    const title = encodeURIComponent(`Stay at Mulberry Homestay (${bookingData.room_type_name})`);
     const details = encodeURIComponent(
-      `Reference: ${bookingData.reference || `#${bookingData.id}`}\nStatus: ${bookingData.status || "Pending Confirmation"}\nGuest: ${bookingData.guest_name}\nSuite: ${bookingData.room_type_name}`
+      `Reference: ${bookingData.reference || `#${bookingData.id}`}\nStatus: ${bookingData.status || "Pending Confirmation"}\nGuest: ${bookingData.guest_name}\nRoom: ${bookingData.room_type_name}\nDirections: ${HOTEL_INFO.googleMapsUrl}`
     );
     const location = encodeURIComponent("Bailpokhra, Ramnagar, Uttarakhand 244715, India");
     return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}&location=${location}`;
@@ -266,37 +370,70 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
           <div className="col-lg-4 reservation-preview-col p-4 p-md-5 d-flex flex-column justify-content-between">
             <div>
               <div className="x-small text-muted-stone text-uppercase tracking-wide mb-3">
-                Selected Suite
+                {isServicesOnly ? "Selected Services Package" : "Selected Room / Package"}
               </div>
 
-              {currentRoom && (
+              {isServicesOnly ? (
                 <>
                   <div className="rounded overflow-hidden mb-3 border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
                     <img
-                      src={resolveRoomImage(currentRoom)}
-                      alt={currentRoom.name}
+                      src={featuredService?.image || "/images/event-party-hall.jpg"}
+                      alt={featuredService?.name || "Homestay Services"}
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     />
                   </div>
-                  <h4 className="font-serif fs-3 text-ink mb-1">{currentRoom.name}</h4>
+                  <h4 className="font-serif fs-3 text-ink mb-1">Homestay Services Only</h4>
                   <div className="x-small text-muted-stone d-flex align-items-center gap-3 mb-4">
                     <span className="d-inline-flex align-items-center gap-1">
-                      <Users size={13} className="text-accent" /> Max {currentRoom.max_guests} Guests
+                      <Users size={13} className="text-accent" /> {form.guests}{" "}
+                      {Number(form.guests) === 1 ? "Guest" : "Guests"}
                     </span>
-                    <span>{currentRoom.size}</span>
+                    <span>No Room Included</span>
                   </div>
                 </>
+              ) : (
+                currentRoom && (
+                  <>
+                    <div className="rounded overflow-hidden mb-3 border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
+                      <img
+                        src={resolveRoomImage(currentRoom)}
+                        alt={currentRoom.name}
+                        style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 60%" }}
+                      />
+                    </div>
+                    <h4 className="font-serif fs-3 text-ink mb-1">{currentRoom.name}</h4>
+                    <div className="x-small text-muted-stone d-flex align-items-center gap-3 mb-4">
+                      <span className="d-inline-flex align-items-center gap-1">
+                        <Users size={13} className="text-accent" /> Max {currentRoom.max_guests} Guests
+                      </span>
+                      <span>{currentRoom.size}</span>
+                    </div>
+                  </>
+                )
               )}
 
               {calculation && (
                 <div className="p-3 rounded border mb-4" style={{ background: "var(--bg-paper)", borderColor: "var(--line)" }}>
-                  <div className="d-flex justify-content-between small text-secondary-stone mb-1">
-                    <span>
-                      {formatPrice(calculation.nightly)} × {calculation.nights}{" "}
-                      {calculation.nights === 1 ? "night" : "nights"}
-                    </span>
-                    <span>{formatPrice(calculation.total)}</span>
-                  </div>
+                  {!isServicesOnly && (
+                    <div className="d-flex justify-content-between small text-secondary-stone mb-1">
+                      <span>
+                        {formatPrice(calculation.nightly)} × {calculation.nights}{" "}
+                        {calculation.nights === 1 ? "night" : "nights"}
+                      </span>
+                      <span>{formatPrice(calculation.roomTotal)}</span>
+                    </div>
+                  )}
+                  {(calculation.servicesTotal > 0 || isServicesOnly) && (
+                    <div className="d-flex justify-content-between small text-secondary-stone mb-1">
+                      <span>{isServicesOnly ? "Selected Services" : "Add-on Services"}</span>
+                      <span>{formatPrice(calculation.servicesTotal)}</span>
+                    </div>
+                  )}
+                  {isServicesOnly && calculation.serviceLabels.length > 0 && (
+                    <div className="x-small text-muted-stone mt-1 mb-2">
+                      {calculation.serviceLabels.join(" · ")}
+                    </div>
+                  )}
                   <div className="d-flex justify-content-between align-items-baseline pt-2 mt-2 border-top" style={{ borderColor: "var(--line)" }}>
                     <span className="x-small text-uppercase tracking-wide text-muted-stone">Estimated Total</span>
                     <strong className="font-serif fs-4 text-ink">{formatPrice(calculation.total)}</strong>
@@ -332,8 +469,46 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
           </div>
 
           <div className="col-lg-8 p-4 p-md-5">
+            {/* Booking Option Tabs */}
+            <div className="mb-4 pb-3 border-bottom" style={{ borderColor: "var(--line)" }}>
+              <label className="clean-label mb-2">Choose Booking Option</label>
+              <div className="d-flex flex-wrap gap-2" role="tablist" aria-label="Booking type options">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bookingMode === "room"}
+                  className={`pill-tab ${bookingMode === "room" ? "active" : ""}`}
+                  onClick={() => handleModeChange("room")}
+                >
+                  Room Only
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bookingMode === "both"}
+                  className={`pill-tab ${bookingMode === "both" ? "active" : ""}`}
+                  onClick={() => handleModeChange("both")}
+                >
+                  Room + Services
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bookingMode === "services"}
+                  className={`pill-tab ${bookingMode === "services" ? "active" : ""}`}
+                  onClick={() => handleModeChange("services")}
+                >
+                  Services Only (No Room)
+                </button>
+              </div>
+              <div className="x-small text-muted-stone mt-2">
+                {bookingMode === "room" && "Book a private room, single bed, or Family BHK without extra facility charges."}
+                {bookingMode === "both" && "Reserve your stay together with swimming pool access, party hall, birthday, or conference space."}
+                {bookingMode === "services" && "Book Swimming Pool, Party Room, Kitty Party, Birthday Celebration, or Conference Room separately without a room."}
+              </div>
+            </div>
+
             <form onSubmit={submit} noValidate>
-              {/* Hidden Honeypot Anti-Bot Field */}
               <div className="visually-hidden" aria-hidden="true">
                 <label htmlFor="website-trap">Website</label>
                 <input
@@ -393,28 +568,32 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
                   )}
                 </div>
 
-                <div className="col-md-6">
-                  <label className="clean-label">Suite / Villa *</label>
-                  <select
-                    required
-                    className={`clean-select ${fieldErrors.room_type ? "border-danger" : ""}`}
-                    value={form.room_type}
-                    onChange={(e) => update("room_type", e.target.value)}
-                  >
-                    <option value="">Choose suite</option>
-                    {rooms.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} · {formatPrice(r.price_per_night)}/n
-                      </option>
-                    ))}
-                  </select>
-                  {fieldErrors.room_type && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.room_type}</div>
-                  )}
-                </div>
+                {!isServicesOnly && (
+                  <div className="col-md-6">
+                    <label className="clean-label">Room / Family Package *</label>
+                    <select
+                      required
+                      className={`clean-select ${fieldErrors.room_type ? "border-danger" : ""}`}
+                      value={form.room_type}
+                      onChange={(e) => update("room_type", e.target.value)}
+                    >
+                      <option value="">Choose room</option>
+                      {rooms.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} · {formatPrice(r.price_per_night)}/n (Max {r.max_guests})
+                        </option>
+                      ))}
+                    </select>
+                    {fieldErrors.room_type && (
+                      <div className="x-small text-danger mt-1">{fieldErrors.room_type}</div>
+                    )}
+                  </div>
+                )}
 
-                <div className="col-md-4">
-                  <label className="clean-label">Check-In *</label>
+                <div className={isServicesOnly ? "col-md-6" : "col-md-4"}>
+                  <label className="clean-label">
+                    {isServicesOnly ? "Visit / Event Date *" : "Check-In *"}
+                  </label>
                   <input
                     type="date"
                     required
@@ -428,29 +607,36 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
                   )}
                 </div>
 
-                <div className="col-md-4">
-                  <label className="clean-label">Check-Out *</label>
-                  <input
-                    type="date"
-                    required
-                    min={form.check_in || today}
-                    className={`clean-input ${fieldErrors.check_out ? "border-danger" : ""}`}
-                    value={form.check_out}
-                    onChange={(e) => update("check_out", e.target.value)}
-                  />
-                  {fieldErrors.check_out && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.check_out}</div>
-                  )}
-                </div>
+                {!isServicesOnly && (
+                  <div className="col-md-4">
+                    <label className="clean-label">Check-Out *</label>
+                    <input
+                      type="date"
+                      required
+                      min={form.check_in || today}
+                      className={`clean-input ${fieldErrors.check_out ? "border-danger" : ""}`}
+                      value={form.check_out}
+                      onChange={(e) => update("check_out", e.target.value)}
+                    />
+                    {fieldErrors.check_out && (
+                      <div className="x-small text-danger mt-1">{fieldErrors.check_out}</div>
+                    )}
+                  </div>
+                )}
 
-                <div className="col-md-4">
-                  <label className="clean-label">Guests</label>
+                <div className={isServicesOnly ? "col-md-6" : "col-md-4"}>
+                  <label className="clean-label">
+                    {isServicesOnly ? "Guests / Attendees" : "Guests"}
+                  </label>
                   <select
                     className={`clean-select ${fieldErrors.guests ? "border-danger" : ""}`}
                     value={form.guests}
                     onChange={(e) => update("guests", e.target.value)}
                   >
-                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                    {(isServicesOnly
+                      ? [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30]
+                      : [1, 2, 3, 4, 5, 6]
+                    ).map((n) => (
                       <option key={n} value={n}>
                         {n} {n === 1 ? "Guest" : "Guests"}
                       </option>
@@ -499,48 +685,78 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
                   </div>
                 </div>
 
+                {/* Official Services & Charges Selector */}
                 <div className="col-12">
-                  <label className="clean-label">Selected Services</label>
+                  <div className="d-flex flex-wrap justify-content-between align-items-center mb-1">
+                    <label className="clean-label mb-0">
+                      {isServicesOnly
+                        ? "Select Homestay Services to Book *"
+                        : bookingMode === "room"
+                        ? "Optional Stay Requests (Switch to Room + Services for Pool/Party/Hall)"
+                        : "Optional Services & Facilities"}
+                    </label>
+                  </div>
                   <div className="row g-2">
-                    <div className="col-md-4">
+                    {bookingMode !== "room" &&
+                      activeServices.map((svc) => {
+                        const checked = selectedServices.includes(svc.id);
+                        const isPerPerson = Boolean(svc.perPerson ?? svc.per_person);
+                        return (
+                          <div key={svc.id} className="col-sm-6 col-md-4">
+                            <label className={`choice-box ${checked ? "selected" : ""}`}>
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleService(svc.id)}
+                              />
+                              <div>
+                                <div className="x-small fw-medium text-ink">{svc.name}</div>
+                                <div className="x-small text-muted-stone">
+                                  {formatPrice(svc.price)} {isPerPerson ? "/ person" : ""}
+                                </div>
+                              </div>
+                            </label>
+                          </div>
+                        );
+                      })}
+                    <div className="col-sm-6 col-md-4">
                       <label className={`choice-box ${safariRequested ? "selected" : ""}`}>
                         <input
                           type="checkbox"
                           checked={safariRequested}
                           onChange={(e) => setSafariRequested(e.target.checked)}
                         />
-                        <span className="x-small text-ink">Corbett Safari</span>
+                        <div>
+                          <div className="x-small fw-medium text-ink">Corbett Safari Desk</div>
+                          <div className="x-small text-muted-stone">Permit Coordination</div>
+                        </div>
                       </label>
                     </div>
-                    <div className="col-md-4">
+                    <div className="col-sm-6 col-md-4">
                       <label className={`choice-box ${transferRequested ? "selected" : ""}`}>
                         <input
                           type="checkbox"
                           checked={transferRequested}
                           onChange={(e) => setTransferRequested(e.target.checked)}
                         />
-                        <span className="x-small text-ink">Pickup Transfer</span>
-                      </label>
-                    </div>
-                    <div className="col-md-4">
-                      <label className={`choice-box ${celebrationRequested ? "selected" : ""}`}>
-                        <input
-                          type="checkbox"
-                          checked={celebrationRequested}
-                          onChange={(e) => setCelebrationRequested(e.target.checked)}
-                        />
-                        <span className="x-small text-ink">Celebration Setup</span>
+                        <div>
+                          <div className="x-small fw-medium text-ink">Station Pickup</div>
+                          <div className="x-small text-muted-stone">On Request</div>
+                        </div>
                       </label>
                     </div>
                   </div>
+                  {fieldErrors.services && (
+                    <div className="x-small text-danger mt-1">{fieldErrors.services}</div>
+                  )}
                 </div>
 
                 <div className="col-12">
-                  <label className="clean-label">Special Requests &amp; Dietary Notes</label>
+                  <label className="clean-label">Special Requests &amp; Meal Notes</label>
                   <textarea
                     rows="2"
                     className={`clean-textarea ${fieldErrors.notes ? "border-danger" : ""}`}
-                    placeholder="Ground-floor preference, safari breakfast box, dietary notes..."
+                    placeholder="Self-kitchen setup, weekly meal preferences, pre-safari breakfast..."
                     value={form.message}
                     onChange={(e) => update("message", e.target.value)}
                   ></textarea>
@@ -576,8 +792,11 @@ export default function BookingForm({ rooms, prefillData, hideTitle = false }) {
 
                       <p className="x-small text-secondary-stone mb-2">
                         Your branded reservation PDF (<strong>{pdfArtifact?.filename}</strong>) has been generated for{" "}
-                        <strong>{created.room_type_name}</strong> ({created.nights}{" "}
-                        {created.nights === 1 ? "night" : "nights"}).
+                        <strong>{created.room_type_name}</strong> (
+                        {!created.room_type_id && !created.room_type
+                          ? `${created.check_in} · Services Only`
+                          : `${created.nights} ${created.nights === 1 ? "night" : "nights"}`}
+                        ).
                       </p>
 
                       {deliveryStatus?.state === "sending" && (

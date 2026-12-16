@@ -9,8 +9,13 @@ export default function RoomCard({ room, onEnquire, onViewDetails }) {
   return (
     <article className="soneva-card h-100 d-flex flex-column">
       <div className="soneva-media">
-        <img src={resolveRoomImage(room)} alt={room.name} loading="lazy" />
-        <span className="soneva-tag">{room.category || "Suite"}</span>
+        <img
+          src={resolveRoomImage(room)}
+          alt={room.name}
+          loading="lazy"
+          style={{ objectPosition: "center 60%" }}
+        />
+        <span className="soneva-tag">{room.category || "Room"}</span>
         <div className="soneva-rate-chip">
           {formatPrice(room.price_per_night)} <small>/ night</small>
         </div>
@@ -26,7 +31,7 @@ export default function RoomCard({ room, onEnquire, onViewDetails }) {
           </span>
         </div>
 
-        <h3 className="font-serif fs-3 mb-2 text-ink">{room.name}</h3>
+        <h3 className="font-serif fs-4 mb-2 text-ink">{room.name}</h3>
         <p className="text-secondary-stone small mb-4 flex-grow-1">{room.description}</p>
 
         {room.amenities && room.amenities.length > 0 && (

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Send, Sparkles, MessageCircle, ArrowRight, RotateCcw, ChevronDown, Phone, MapPin } from "lucide-react";
+import { Send, Sparkles, MessageCircle, ArrowRight, RotateCcw, ChevronDown, Phone, MapPin, Navigation } from "lucide-react";
 import { askConcierge, isLiveAiEnabled, getOwnerWhatsappNumber, HOTEL_INFO } from "../services/hotelService";
 import { useCurrency } from "../context/CurrencyContext";
 import { useRouter } from "../context/RouterContext";
@@ -39,8 +39,12 @@ export default function ConciergePage() {
       a: "Yes. Our desk coordinates jeep permits and naturalists for Dhikala, Bijrani, Jhirna, and Durga Devi zones. Please share photo IDs 15–30 days prior.",
     },
     {
-      q: "What are check-in, check-out, and dining arrangements?",
-      a: "Check-in begins at 2:00 PM and check-out is at 11:00 AM. Fresh Kumaoni & North Indian meals and early pre-safari breakfast boxes are prepared in our in-house kitchen.",
+      q: "What are check-in, check-out, kitchen & dining arrangements?",
+      a: "Check-in begins at 2:00 PM and check-out is at 11:00 AM. Family 1 BHK & 2 BHK rooms include a private Guests Self Kitchen, and daily home-style breakfast, lunch & dinner dishes are served on our weekly menu.",
+    },
+    {
+      q: "Do you have swimming pool, parking & event spaces?",
+      a: "Yes. We provide gated courtyard parking, Wi-Fi, an indoor swimming pool (₹150/person on demand), and dedicated Party, Kitty, Birthday, and Conference spaces.",
     },
     {
       q: "How does online booking confirmation work?",
@@ -211,23 +215,38 @@ export default function ConciergePage() {
               <div className="mb-4 p-4 rounded border bg-paper" style={{ borderColor: "var(--line)" }}>
                 <span className="eyebrow-label">Direct Contact</span>
                 <div className="d-flex flex-column gap-2 small text-secondary-stone mb-3">
-                  <div className="d-flex align-items-start gap-2">
+                  <a
+                    href={HOTEL_INFO.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="d-flex align-items-start gap-2 text-decoration-none text-secondary-stone"
+                  >
                     <MapPin size={15} className="text-accent flex-shrink-0 mt-1" />
                     <span>{HOTEL_INFO.address}</span>
-                  </div>
+                  </a>
                   <div className="d-flex align-items-center gap-2">
                     <Phone size={15} className="text-accent" />
                     <span>{HOTEL_INFO.phone}</span>
                   </div>
                 </div>
-                <a
-                  href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I have a question about staying at Mulberry Hotel.")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-whatsapp-subtle w-100"
-                >
-                  <MessageCircle size={14} /> Message Owner on WhatsApp
-                </a>
+                <div className="d-flex flex-column gap-2">
+                  <a
+                    href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I have a question about staying at Mulberry Hotel.")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-whatsapp-subtle w-100"
+                  >
+                    <MessageCircle size={14} /> Message Owner on WhatsApp
+                  </a>
+                  <a
+                    href={HOTEL_INFO.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-stone-outline w-100 justify-content-center"
+                  >
+                    <Navigation size={14} /> Get Directions on Google Maps
+                  </a>
+                </div>
               </div>
 
               <span className="eyebrow-label">Frequently Asked</span>

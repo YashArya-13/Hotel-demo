@@ -2,39 +2,115 @@ import React, { useState, useEffect } from "react";
 import { X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 
 export default function PhotoGallery() {
-  const categories = ["All", "Exterior & Grounds", "Guest Suites", "Culinary & Kitchen"];
+  const categories = [
+    "All",
+    "Exterior & Grounds",
+    "Rooms & Family BHK",
+    "Guests Self Kitchen",
+    "Dining & Events",
+    "Swimming Pool",
+    "Tariff & Menu",
+  ];
 
   const photos = [
     {
       id: 1,
       category: "Exterior & Grounds",
-      title: "Mulberry Hotel Facade & Front Lawn",
-      src: "/images/hotel-exterior.jpg",
+      title: "Mulberry Homestay Facade & Terraced Garden",
+      src: "/images/homestay-exterior.jpg",
       featured: true,
     },
     {
       id: 2,
-      category: "Guest Suites",
-      title: "Deluxe Garden Room with Twin Draped Windows",
-      src: "/images/suite-deluxe.jpg",
+      category: "Dining & Events",
+      title: "Conference Room — Meetings, Workshops & Group Lounge (₹5,000)",
+      src: "/images/conference-room.jpg",
     },
     {
       id: 3,
-      category: "Guest Suites",
-      title: "Executive Sanctuary Suite & Balcony Access",
-      src: "/images/suite-serene.jpg",
+      category: "Guests Self Kitchen",
+      title: "Guests Self Kitchen — Modular Counter, Gas Stove & Water Purifier",
+      src: "/images/hotel-kitchen.jpg",
     },
     {
       id: 4,
-      category: "Guest Suites",
-      title: "Classic Comfort Bedroom with Wooden Headboard",
-      src: "/images/suite-classic.jpg",
+      category: "Swimming Pool",
+      title: "Indoor Swimming Pool & Shallow Splash Plunge (₹150 / Person)",
+      src: "/images/swimming-pool.jpg",
     },
     {
       id: 5,
-      category: "Culinary & Kitchen",
-      title: "In-House Modular Kitchen & Dining Prep",
-      src: "/images/hotel-kitchen.jpg",
+      category: "Dining & Events",
+      title: "String-Lit Veranda & Open Turf Dining Terrace",
+      src: "/images/dining-terrace.jpg",
+    },
+    {
+      id: 6,
+      category: "Dining & Events",
+      title: "Party, Birthday & Conference Hall (Up to 10 Families)",
+      src: "/images/event-party-hall.jpg",
+    },
+    {
+      id: 7,
+      category: "Rooms & Family BHK",
+      title: "Single Room (with A.C.) — Deluxe Air-Conditioned Suite",
+      src: "/images/room-ac-deluxe.jpg",
+    },
+    {
+      id: 8,
+      category: "Rooms & Family BHK",
+      title: "Deluxe A.C. Chamber with Wardrobe & Sitting Table",
+      src: "/images/room-nonac-classic.jpg",
+    },
+    {
+      id: 9,
+      category: "Rooms & Family BHK",
+      title: "Single Bed in Room (₹800/night) — Individual Bed for Sleeping",
+      src: "/images/room-twin-sharing.jpg",
+    },
+    {
+      id: 10,
+      category: "Rooms & Family BHK",
+      title: "Single Room (Basic) — Quiet Minimalist Sanctuary",
+      src: "/images/suite-serene.jpg",
+    },
+    {
+      id: 11,
+      category: "Rooms & Family BHK",
+      title: "Family Room (1 BHK) Bedroom & Interior View",
+      src: "/images/suite-deluxe.jpg",
+    },
+    {
+      id: 12,
+      category: "Rooms & Family BHK",
+      title: "Single Room (without A.C.) — Classic Wooden Bed Room",
+      src: "/images/suite-classic.jpg",
+    },
+    {
+      id: 13,
+      category: "Exterior & Grounds",
+      title: "Paved Courtyard & Gated On-Site Parking Area",
+      src: "/images/courtyard-parking.jpg",
+    },
+    {
+      id: 14,
+      category: "Exterior & Grounds",
+      title: "Front Green Lawn & Homestay Architecture",
+      src: "/images/hotel-exterior.jpg",
+    },
+    {
+      id: 15,
+      category: "Tariff & Menu",
+      title: "Official Room Tariff & Event Services Rate Card",
+      src: "/images/tariff-rate-card.jpg",
+      isPoster: true,
+    },
+    {
+      id: 16,
+      category: "Tariff & Menu",
+      title: "Weekly Homestyle Breakfast, Lunch & Dinner Menu",
+      src: "/images/menu-weekly.jpg",
+      isPoster: true,
     },
   ];
 
@@ -74,13 +150,13 @@ export default function PhotoGallery() {
     <section className="section-pad bg-sand" id="gallery">
       <div className="container">
         <div className="row align-items-end mb-4">
-          <div className="col-lg-6">
-            <span className="eyebrow-label">Visual Portfolio</span>
+          <div className="col-lg-5">
+            <span className="eyebrow-label">Visual Portfolio by Space &amp; Role</span>
             <h2 className="editorial-heading">
-              A Quiet Glimpse <em>Inside Mulberry.</em>
+              Explore Every Space at <em>Mulberry Homestay.</em>
             </h2>
           </div>
-          <div className="col-lg-6 mt-3 mt-lg-0 d-flex flex-wrap gap-2 justify-content-lg-end">
+          <div className="col-lg-7 mt-3 mt-lg-0 d-flex flex-wrap gap-2 justify-content-lg-end">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -101,24 +177,34 @@ export default function PhotoGallery() {
           {filteredPhotos.map((photo, index) => {
             const isHeroTile = activeCategory === "All" && photo.featured;
             return (
-              <div key={photo.id} className={isHeroTile ? "col-12" : "col-md-6"}>
+              <div key={photo.id} className={isHeroTile ? "col-12" : "col-md-6 col-lg-4"}>
                 <div
                   className={`gallery-tile ${isHeroTile ? "featured" : ""}`}
+                  style={photo.isPoster ? { backgroundColor: "#1f1d1a" } : undefined}
                   onClick={() => setLightboxIndex(index)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => e.key === "Enter" && setLightboxIndex(index)}
                 >
-                  <img src={photo.src} alt={photo.title} loading="lazy" />
+                  <img
+                    src={photo.src}
+                    alt={photo.title}
+                    loading="lazy"
+                    style={
+                      photo.isPoster
+                        ? { objectFit: "contain", padding: "8px" }
+                        : { objectPosition: "center 55%" }
+                    }
+                  />
                   <div className="gallery-caption-scrim">
                     <div className="d-flex justify-content-between align-items-end">
                       <div>
                         <span className="x-small text-white opacity-75 text-uppercase tracking-wide d-block mb-1">
                           {photo.category}
                         </span>
-                        <h4 className="font-serif text-white mb-0 fs-4">{photo.title}</h4>
+                        <h4 className="font-serif text-white mb-0 fs-5">{photo.title}</h4>
                       </div>
-                      <Maximize2 size={16} className="text-white opacity-75" />
+                      <Maximize2 size={15} className="text-white opacity-75 flex-shrink-0 ms-2" />
                     </div>
                   </div>
                 </div>
@@ -151,7 +237,7 @@ export default function PhotoGallery() {
               <img
                 src={filteredPhotos[lightboxIndex].src}
                 alt={filteredPhotos[lightboxIndex].title}
-                style={{ maxHeight: "68dvh", margin: "0 auto", borderRadius: "8px" }}
+                style={{ maxHeight: "74dvh", margin: "0 auto", borderRadius: "8px", objectFit: "contain" }}
               />
               <div className="mt-3 text-white">
                 <span className="x-small opacity-75 text-uppercase tracking-wide d-block mb-1">

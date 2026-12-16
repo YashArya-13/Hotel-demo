@@ -1,6 +1,28 @@
-import React, { useState } from "react";
-import { ArrowRight, Star, Compass, Utensils, MessageCircle, Sparkles } from "lucide-react";
-import { ROOMS, getOwnerWhatsappNumber } from "../services/hotelService";
+import React, { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  Star,
+  Compass,
+  Utensils,
+  MessageCircle,
+  Sparkles,
+  Waves,
+  Car,
+  Wifi,
+  ChefHat,
+  PartyPopper,
+  Info,
+  MapPin,
+} from "lucide-react";
+import {
+  HOTEL_INFO,
+  ROOMS,
+  SERVICE_CATALOG,
+  getOwnerWhatsappNumber,
+  fetchRooms,
+  fetchServices,
+  fetchApprovedReviews,
+} from "../services/hotelService";
 import { Link, useRouter } from "../context/RouterContext";
 import { useCurrency } from "../context/CurrencyContext";
 import Hero from "../components/Hero";
@@ -8,94 +30,125 @@ import EstateStory from "../components/EstateStory";
 import RoomCard from "../components/RoomCard";
 import SuiteModal from "../components/SuiteModal";
 
+const DEFAULT_REVIEWS = [
+  {
+    guest: "Vikram & Radhika Singhania",
+    city: "New Delhi",
+    quote: "Spacious Family BHK with self-kitchen made our Corbett trip effortless and home-like.",
+  },
+  {
+    guest: "Alexander Wright",
+    city: "London, UK",
+    quote: "Spotless rooms, helpful owners, indoor swimming pool access, and smooth dawn safari pickups.",
+  },
+  {
+    guest: "Meera & Siddharth Mehta",
+    city: "Mumbai",
+    quote: "Fairy-lit terrace dining, transparent room tariffs, and warm home-style meals every day.",
+  },
+];
+
 export default function Home() {
   const { navigate } = useRouter();
   const { formatPrice } = useCurrency();
+  const [rooms, setRooms] = useState(ROOMS);
+  const [services, setServices] = useState(SERVICE_CATALOG);
+  const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
   const [selectedSuite, setSelectedSuite] = useState(null);
 
-  const featuredRooms = ROOMS.slice(0, 2);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetchRooms(ROOMS),
+      fetchServices(SERVICE_CATALOG),
+      fetchApprovedReviews([]),
+    ]).then(([liveRooms, liveServices, liveReviews]) => {
+      if (!active) return;
+      setRooms(liveRooms);
+      setServices(liveServices);
+      if (Array.isArray(liveReviews) && liveReviews.length > 0) {
+        setReviews(
+          liveReviews.slice(0, 6).map((rev) => ({
+            id: rev.id,
+            guest: rev.guest_name,
+            city: `${rev.rating} ★ Verified Stay`,
+            quote: rev.comment,
+          }))
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const gateways = [
     {
-      title: "Suites & Villas",
-      subtitle: "4 Curated Sanctuaries",
-      desc: "Garden-view chambers, serene suites, and family wings starting at " + formatPrice(2800) + "/night.",
-      image: "/images/suite-deluxe.jpg",
-      to: "/suites",
+      title: "Indoor Swimming Pool",
+      subtitle: "₹150 / Person (On Demand)",
+      desc: "Clean mosaic indoor swimming pool with shallow plunge area for families and guests.",
+      image: "/images/swimming-pool.jpg",
+      to: "/experiences?tab=grounds",
     },
     {
-      title: "Corbett Safaris & Grounds",
-      subtitle: "Dhikala · Bijrani · Jhirna",
-      desc: "Interactive zone tracker, advance jeep permit coordination, and property map.",
-      image: "/images/hotel-exterior.jpg",
-      to: "/experiences",
-    },
-    {
-      title: "In-House Kitchen & Dining",
-      subtitle: "Fresh Pahadi & Homestyle Meals",
-      desc: "Modern modular culinary prep, terrace dining, and dawn safari breakfast hampers.",
+      title: "Guests Self Kitchen",
+      subtitle: "Included in 1 & 2 BHK Suites",
+      desc: "Modular kitchen counter, stove & purified water plus daily home-style menu options.",
       image: "/images/hotel-kitchen.jpg",
       to: "/dining",
     },
     {
-      title: "Visual Portfolio",
-      subtitle: "Inside Mulberry",
-      desc: "Browse our real architecture, manicured front lawns, suites, and kitchen spaces.",
-      image: "/images/suite-serene.jpg",
+      title: "Conference & Party Spaces",
+      subtitle: "Conference · Party · Birthday",
+      desc: "Private Conference Room (₹5,000), Party Room (₹3,000), and celebration setups.",
+      image: "/images/conference-room.jpg",
+      to: "/suites",
+    },
+    {
+      title: "Parking & Visual Tour",
+      subtitle: "Full Photo Portfolio",
+      desc: "Gated brick-paved courtyard parking, rooms, weekly menu, and official rate cards.",
+      image: "/images/courtyard-parking.jpg",
       to: "/gallery",
     },
   ];
 
-  const reviews = [
-    {
-      guest: "Vikram & Radhika Singhania",
-      city: "New Delhi",
-      quote: "Quiet, sunlit rooms and genuinely warm service right near Corbett National Park.",
-    },
-    {
-      guest: "Alexander Wright",
-      city: "London, UK",
-      quote: "Spotless grounds, thoughtful hosts, and effortless morning safari coordination.",
-    },
-    {
-      guest: "Meera & Siddharth Mehta",
-      city: "Mumbai",
-      quote: "Relaxed lawn evenings and fresh homestyle food from their kitchen made our trip special.",
-    },
-  ];
-
   const handleReserveRoom = (roomId) => {
-    navigate(`/reserve?suite=${roomId}`, { state: { room_type: roomId } });
+    navigate(`/reserve?suite=${roomId}`, { state: { bookingMode: "room", room_type: roomId } });
+  };
+
+  const handleReserveService = (serviceId) => {
+    navigate("/reserve", { state: { bookingMode: "services", selectedServices: [serviceId] } });
   };
 
   return (
     <div>
-      {/* 1. Hero + Quick Booking Dock */}
-      <Hero rooms={ROOMS} />
+      {/* 1. Hero + Quick Availability Dock */}
+      <Hero rooms={rooms} />
 
-      {/* 2. Barefoot Heritage & Estate Architecture */}
+      {/* 2. Welcome & Property Highlights */}
       <EstateStory />
 
-      {/* 3. Signature Suites Preview */}
-      <section className="section-pad bg-sand">
+      {/* 3. Room Tariff (Per Night) */}
+      <section className="section-pad bg-sand" id="rooms-tariff">
         <div className="container">
           <div className="row align-items-end mb-4">
-            <div className="col-lg-7">
-              <span className="eyebrow-label">Signature Sanctuaries</span>
+            <div className="col-lg-8">
+              <span className="eyebrow-label">Room Tariff (Per Night)</span>
               <h2 className="editorial-heading">
-                Suites Crafted for <em>Quiet Mornings.</em>
+                Rooms &amp; Family BHK Suites <em>For Every Stay.</em>
               </h2>
             </div>
-            <div className="col-lg-5 text-lg-end mt-3 mt-lg-0">
+            <div className="col-lg-4 text-lg-end mt-3 mt-lg-0">
               <Link to="/suites" className="btn-stone-outline">
-                View All 4 Suites <ArrowRight size={14} />
+                Filter by Category <ArrowRight size={14} />
               </Link>
             </div>
           </div>
 
           <div className="row g-4">
-            {featuredRooms.map((room) => (
-              <div key={room.id} className="col-lg-6">
+            {rooms.map((room) => (
+              <div key={room.id} className="col-lg-4 col-md-6">
                 <RoomCard
                   room={room}
                   onEnquire={handleReserveRoom}
@@ -104,29 +157,141 @@ export default function Home() {
               </div>
             ))}
           </div>
+
+          {/* 5 Core Facilities Strip */}
+          <div className="mt-5 p-4 rounded border bg-paper" style={{ borderColor: "var(--line)" }}>
+            <div className="row g-3 text-center text-md-start align-items-center">
+              <div className="col-6 col-md-4 col-lg">
+                <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-ink">
+                  <Wifi size={16} className="text-accent" /> Wi-Fi Available
+                </div>
+              </div>
+              <div className="col-6 col-md-4 col-lg">
+                <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-ink">
+                  <Car size={16} className="text-accent" /> Parking Facility
+                </div>
+              </div>
+              <div className="col-6 col-md-4 col-lg">
+                <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-ink">
+                  <ChefHat size={16} className="text-accent" /> Home Style Meals
+                </div>
+              </div>
+              <div className="col-6 col-md-6 col-lg">
+                <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-ink">
+                  <Waves size={16} className="text-accent" /> Swimming Pool Access
+                </div>
+              </div>
+              <div className="col-12 col-md-6 col-lg">
+                <div className="d-inline-flex align-items-center gap-2 small fw-semibold text-ink">
+                  <PartyPopper size={16} className="text-accent" /> Party &amp; Event Space
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 4. Corbett Wilderness & Culinary Editorial Split */}
-      <section className="section-pad bg-linen">
+      {/* 4. Highlighted Homestay Services & Charges */}
+      <section className="section-pad bg-linen" id="homestay-services">
+        <div className="container">
+          <div className="row align-items-end mb-4">
+            <div className="col-lg-8">
+              <span className="eyebrow-label">Services &amp; Charges</span>
+              <h2 className="editorial-heading">
+                Celebrations, Pool &amp; <em>Conference Spaces.</em>
+              </h2>
+            </div>
+            <div className="col-lg-4 text-lg-end mt-3 mt-lg-0 d-flex flex-wrap gap-2 justify-content-lg-end">
+              <button
+                type="button"
+                className="btn-stone-outline"
+                onClick={() => navigate("/reserve", { state: { bookingMode: "services" } })}
+              >
+                Book Services Only
+              </button>
+              <button
+                type="button"
+                className="btn-espresso"
+                onClick={() => navigate("/reserve", { state: { bookingMode: "both" } })}
+              >
+                Book Room + Services <ArrowRight size={14} />
+              </button>
+            </div>
+          </div>
+
+          <div className="row g-4">
+            {services.map((svc) => (
+              <div key={svc.id} className="col-md-6 col-lg-4">
+                <article className="soneva-card h-100 d-flex flex-column">
+                  <div className="soneva-media">
+                    <img src={svc.image} alt={svc.name} loading="lazy" />
+                    <span className="soneva-tag">Homestay Service</span>
+                    <div className="soneva-rate-chip">
+                      {formatPrice(svc.price)}{" "}
+                      <small>/ {svc.perPerson ? "Person" : "Session"}</small>
+                    </div>
+                  </div>
+                  <div className="p-4 d-flex flex-column flex-grow-1 justify-content-between">
+                    <div>
+                      <h3 className="font-serif fs-4 text-ink mb-2">{svc.name}</h3>
+                      <p className="text-secondary-stone small mb-4">{svc.detail}</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-espresso w-100 py-2"
+                      onClick={() => handleReserveService(svc.id)}
+                    >
+                      Book {svc.name} <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </article>
+              </div>
+            ))}
+
+            {/* Policy Note Card balancing the 6th grid slot cleanly */}
+            <div className="col-md-6 col-lg-4">
+              <div className="soneva-card h-100 p-4 p-md-5 d-flex flex-column justify-content-between" style={{ backgroundColor: "var(--bg-sand)" }}>
+                <div>
+                  <div className="d-inline-flex align-items-center gap-2 x-small fw-bold text-uppercase tracking-wide text-accent mb-3">
+                    <Info size={15} /> Rate &amp; Booking Notes
+                  </div>
+                  <h3 className="font-serif fs-3 text-ink mb-3">Transparent Homestay Policy</h3>
+                  <ul className="list-unstyled d-flex flex-column gap-2 small text-secondary-stone mb-4">
+                    <li>• Rates are per night / per person as mentioned.</li>
+                    <li>• Extra persons, food, and extra services may be charged additionally.</li>
+                    <li>• Prior booking is recommended for parties, events, and conference room.</li>
+                    <li>• Government taxes (if applicable) are extra.</li>
+                  </ul>
+                </div>
+                <Link to="/gallery" className="btn-stone-outline w-100">
+                  View Rate &amp; Menu Posters <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Corbett Safaris & Weekly Homestyle Dining Showcase */}
+      <section className="section-pad bg-sand">
         <div className="container">
           <div className="row g-4 align-items-stretch">
             <div className="col-lg-6">
               <div className="soneva-card h-100 d-flex flex-column">
                 <div className="soneva-media">
-                  <img src="/images/hotel-exterior.jpg" alt="Jim Corbett Gateway at Mulberry" loading="lazy" />
-                  <span className="soneva-tag">15 Mins to Safari Gates</span>
+                  <img src="/images/homestay-exterior.jpg" alt="Mulberry Homestay Corbett Gateway" loading="lazy" />
+                  <span className="soneva-tag">Corbett Safari Gateway</span>
                 </div>
                 <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
                   <div>
-                    <div className="x-small text-accent fw-medium d-inline-flex align-items-center gap-1 mb-2">
-                      <Compass size={13} /> Corbett National Park
+                    <div className="x-small text-accent fw-bold d-inline-flex align-items-center gap-1 mb-2">
+                      <Compass size={14} /> Ramnagar · Dhikala · Bijrani · Jhirna
                     </div>
-                    <h3 className="font-serif fs-2 text-ink mb-2">
-                      Dawn Drives into Dhikala, Bijrani &amp; Jhirna
+                    <h3 className="font-serif fs-3 text-ink mb-2">
+                      Peaceful Stay Near Jim Corbett Gates
                     </h3>
                     <p className="text-secondary-stone small mb-4">
-                      Stay peacefully outside the crowded market strip while staying minutes from Ramnagar&apos;s primary safari gates, complete with permit assistance and early 5:30 AM departure support.
+                      Stay in serene 1 BHK or 2 BHK suites, private A.C./Non-A.C. rooms, or single beds just 15 minutes from Ramnagar&apos;s safari gates, with permit coordination and morning breakfast support.
                     </p>
                   </div>
                   <Link to="/experiences?tab=safaris" className="btn-stone-outline align-self-start">
@@ -139,23 +304,23 @@ export default function Home() {
             <div className="col-lg-6">
               <div className="soneva-card h-100 d-flex flex-column">
                 <div className="soneva-media">
-                  <img src="/images/hotel-kitchen.jpg" alt="In-House Modular Kitchen at Mulberry" loading="lazy" />
-                  <span className="soneva-tag">Fresh Homestyle Prep</span>
+                  <img src="/images/dining-terrace.jpg" alt="Fairy-Lit Veranda Dining Terrace" loading="lazy" />
+                  <span className="soneva-tag">Home-Style Meals &amp; Self Kitchen</span>
                 </div>
                 <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
                   <div>
-                    <div className="x-small text-accent fw-medium d-inline-flex align-items-center gap-1 mb-2">
-                      <Utensils size={13} /> Dining &amp; Kitchen
+                    <div className="x-small text-accent fw-bold d-inline-flex align-items-center gap-1 mb-2">
+                      <Utensils size={14} /> Monday – Sunday Menu &amp; Kitchen
                     </div>
-                    <h3 className="font-serif fs-2 text-ink mb-2">
-                      Wholesome Kumaoni Meals, Cooked Fresh
+                    <h3 className="font-serif fs-3 text-ink mb-2">
+                      Cook Yourself or Enjoy Our Weekly Menu
                     </h3>
                     <p className="text-secondary-stone small mb-4">
-                      From comforting Pahadi thalis and freshly prepared breakfast boxes to sunset tea and snacks out on the manicured green lawn, everything is crafted in our clean modular kitchen.
+                      Order daily home-style breakfasts, Kumaoni dals, parathas, and sabzis on our fairy-lit terrace, or cook freely inside your Family BHK modular self-kitchen.
                     </p>
                   </div>
                   <Link to="/dining" className="btn-stone-outline align-self-start">
-                    Discover Dining <ArrowRight size={14} />
+                    View Weekly Menu &amp; Kitchen <ArrowRight size={14} />
                   </Link>
                 </div>
               </div>
@@ -164,54 +329,49 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. Dedicated Page Directory */}
-      <section className="section-pad bg-sand">
+      {/* 6. Spaces by Role + Guest Impressions + Direct Desk */}
+      <section className="section-pad bg-linen">
         <div className="container">
           <div className="row align-items-end mb-4">
             <div className="col-lg-7">
-              <span className="eyebrow-label">Explore The Estate</span>
+              <span className="eyebrow-label">Spaces Managed by Role</span>
               <h2 className="editorial-heading">
-                Every Aspect of <em>Your Stay.</em>
+                Inside <em>Mulberry Homestay.</em>
               </h2>
             </div>
             <div className="col-lg-5 text-lg-end mt-2 mt-lg-0">
-              <Link to="/reserve" className="btn-espresso">
-                Direct Reservation <ArrowRight size={14} />
+              <Link to="/gallery" className="btn-stone-outline">
+                Open Full Photo Gallery <ArrowRight size={14} />
               </Link>
             </div>
           </div>
 
-          <div className="row g-4">
+          <div className="row g-4 pb-5 mb-5 border-bottom" style={{ borderColor: "var(--line)" }}>
             {gateways.map((item) => (
-              <div key={item.to} className="col-md-6 col-lg-3">
+              <div key={item.to + item.title} className="col-md-6 col-lg-3">
                 <Link to={item.to} className="soneva-card h-100 d-flex flex-column text-decoration-none">
                   <div className="soneva-media">
                     <img src={item.image} alt={item.title} loading="lazy" />
                   </div>
                   <div className="p-4 d-flex flex-column flex-grow-1 justify-content-between">
                     <div>
-                      <div className="x-small text-accent fw-medium mb-1">{item.subtitle}</div>
-                      <h3 className="font-serif fs-4 text-ink mb-2">{item.title}</h3>
+                      <div className="x-small text-accent fw-bold mb-1">{item.subtitle}</div>
+                      <h3 className="font-serif fs-5 text-ink mb-2">{item.title}</h3>
                       <p className="x-small text-secondary-stone mb-3">{item.desc}</p>
                     </div>
-                    <div className="x-small fw-semibold text-ink d-inline-flex align-items-center gap-1">
-                      Open Page <ArrowRight size={13} />
+                    <div className="x-small fw-bold text-accent d-inline-flex align-items-center gap-1">
+                      Explore <ArrowRight size={13} />
                     </div>
                   </div>
                 </Link>
               </div>
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* 6. Guest Impressions + Direct Concierge & Owner WhatsApp Band */}
-      <section className="section-pad bg-linen">
-        <div className="container">
           <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
             <span className="eyebrow-label mb-0">Guest Impressions</span>
             <span className="x-small text-muted-stone d-inline-flex align-items-center gap-1">
-              <Star size={13} fill="#8C6D46" color="#8C6D46" /> 4.9 / 5 Verified Rating
+              <Star size={14} fill="#B68C43" color="#B68C43" /> 4.9 / 5 Verified Stay Rating
             </span>
           </div>
 
@@ -228,20 +388,28 @@ export default function Home() {
 
           <div className="p-4 p-md-5 rounded border bg-paper d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4" style={{ borderColor: "var(--line)" }}>
             <div>
-              <span className="eyebrow-label mb-1">Personal Assistance</span>
+              <span className="eyebrow-label mb-1">Direct Reservation Desk</span>
               <h3 className="font-serif fs-2 text-ink mb-1">
-                Planning Your Ramnagar Retreat?
+                Book Rooms &amp; Homestay Services Directly
               </h3>
               <p className="small text-secondary-stone mb-0">
-                Reserve online to generate your digital folio and send booking details straight to the owner&apos;s WhatsApp, or chat with our AI Concierge.
+                Download your branded reservation PDF (rooms from {formatPrice(800)}/night), email confirmation, and send full details directly to the owner&apos;s WhatsApp.
               </p>
             </div>
             <div className="d-flex flex-wrap gap-2 flex-shrink-0">
+              <a
+                href={HOTEL_INFO.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-stone-outline"
+              >
+                <MapPin size={14} /> Google Maps
+              </a>
               <Link to="/concierge" className="btn-stone-outline">
                 <Sparkles size={14} /> AI Concierge
               </Link>
               <a
-                href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Hotel Owner, I would like to plan a stay.")}`}
+                href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Homestay Owner, I would like to inquire about rooms or homestay services.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp-subtle"

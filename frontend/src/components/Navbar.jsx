@@ -20,9 +20,10 @@ export default function Navbar({ onOpenAiChat }) {
 
   const navItems = [
     { label: "Home", to: "/" },
-    { label: "Suites", to: "/suites" },
+    { label: "Rooms & Services", to: "/suites" },
     { label: "Experiences", to: "/experiences" },
-    { label: "Dining", to: "/dining" },
+    { label: "Explore Nearby", to: "/attractions" },
+    { label: "Dining & Kitchen", to: "/dining" },
     { label: "Gallery", to: "/gallery" },
     { label: "Concierge", to: "/concierge" },
   ];
@@ -33,7 +34,7 @@ export default function Navbar({ onOpenAiChat }) {
         <div className="container">
           <Link className="d-inline-block" to="/" onClick={() => setMobileOpen(false)}>
             <span className="brand-wordmark">MULBERRY</span>
-            <span className="brand-tagline">Ramnagar · Jim Corbett</span>
+            <span className="brand-tagline">Homestay · Ramnagar</span>
           </Link>
 
           <button

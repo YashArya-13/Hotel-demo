@@ -47,20 +47,20 @@ export default function Hero({ rooms }) {
             </span>
 
             <h1 className="hero-display">
-              Barefoot Quiet.<br />
-              <em>Close to the Wild.</em>
+              Mulberry Homestay.<br />
+              <em>Rooms, Events &amp; Serenity.</em>
             </h1>
 
             <p className="hero-lead mb-4">
-              A serene foothill retreat surrounded by open lawns and quiet woods — thoughtfully hosted 15 minutes from Corbett National Park.
+              Family 1 &amp; 2 BHK suites with self-kitchen, A.C. &amp; Non-A.C. rooms, indoor swimming pool, and celebration halls — 15 minutes from Jim Corbett National Park.
             </p>
 
             <div className="d-flex flex-wrap gap-3">
               <Link to="/reserve" className="btn-hero-light">
-                Reserve Your Stay <ArrowRight size={14} />
+                Reserve Room or Event <ArrowRight size={14} />
               </Link>
               <Link to="/suites" className="btn-hero-ghost">
-                Explore Suites
+                View Tariff &amp; Services
               </Link>
             </div>
           </div>
