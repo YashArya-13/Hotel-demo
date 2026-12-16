@@ -291,7 +291,16 @@ async function sendEmailWithPdf({
       : (process.env.FROM_EMAIL || smtpUser || OFFICIAL_EMAIL).trim();
     const replyToEmail = (process.env.REPLY_TO_EMAIL || senderEmail || OFFICIAL_EMAIL).trim();
 
+    const appDomain = (() => {
+      try {
+        return new URL(process.env.VITE_SITE_URL || "https://mulberryhomestay.vercel.app").hostname;
+      } catch {
+        return "mulberryhomestay.vercel.app";
+      }
+    })();
+
     const transporter = nodemailer.createTransport({
+      name: appDomain,
       host: smtpHost,
       port: smtpPort,
       secure: smtpPort === 465,
@@ -304,10 +313,12 @@ async function sendEmailWithPdf({
       socketTimeout: 20000,
     });
 
+    const safeMsgSlug = String(filename || "document").replace(/[^a-zA-Z0-9_-]/g, "");
     const info = await transporter.sendMail({
       from: { name: OFFICIAL_BUSINESS_NAME, address: senderEmail },
       replyTo: { name: OFFICIAL_BUSINESS_NAME, address: replyToEmail },
       to: toEmail,
+      messageId: `<${safeMsgSlug}-${Date.now()}@${appDomain}>`,
       envelope: { from: senderEmail, to: toEmail },
       subject,
       text: textBody,

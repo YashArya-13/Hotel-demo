@@ -139,70 +139,36 @@ export function buildInvoiceEmailContent(record) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(subject)}</title>
 </head>
-<body style="margin: 0; padding: 20px 12px; background-color: #fbf9f3; font-family: Arial, Helvetica, sans-serif; color: #1c2620;">
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #d7cfc0;">
-    <tr>
-      <td style="background-color: #1f3327; padding: 20px 24px; border-bottom: 3px solid #b68c43;">
-        <h1 style="margin: 0 0 4px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: normal; color: #fbf9f3;">
-          ${OFFICIAL_BUSINESS_NAME}
-        </h1>
-        <p style="margin: 0; font-size: 12px; color: #e0c690;">
-          ${OFFICIAL_ADDRESS_FULL}
-        </p>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding: 24px; font-size: 14px; line-height: 1.6; color: #1c2620;">
-        <p style="margin: 0 0 14px 0;">Dear ${escapeHtml(record.guest_name)},</p>
-        <p style="margin: 0 0 18px 0;">
-          Thank you for staying with ${OFFICIAL_BUSINESS_NAME}. Please find your invoice attached to this email as a PDF document.
-        </p>
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; border: 1px solid #e5e0d6; font-size: 13px; margin: 0 0 18px 0;">
-          <tr>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; width: 42%; background-color: #faf7f0;">Booking Reference</td>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(bookingRef)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Invoice Number</td>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(invoiceNumber)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Room Type</td>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(record.room_type_name)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Stay Dates</td>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">${escapeHtml(record.check_in)} to ${escapeHtml(record.check_out)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Grand Total</td>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold;">₹${totalFormatted}</td>
-          </tr>
-          <tr>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Amount Paid</td>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0;">₹${paidFormatted}</td>
-          </tr>
-          <tr>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold; background-color: #faf7f0;">Balance Due</td>
-            <td style="padding: 9px 12px; border-bottom: 1px solid #eeeae0; font-weight: bold;">₹${balanceFormatted}</td>
-          </tr>
-          <tr>
-            <td style="padding: 9px 12px; font-weight: bold; background-color: #faf7f0;">Payment Status</td>
-            <td style="padding: 9px 12px;">${escapeHtml(paymentStatus)}</td>
-          </tr>
-        </table>
-        <p style="margin: 0 0 18px 0;">
-          If you need any assistance regarding this invoice or your stay, please reply directly to this email.
-        </p>
-        <p style="margin: 0; font-size: 13px; color: #46544a;">
-          Warm regards,<br />
-          <strong>${OFFICIAL_BUSINESS_NAME}</strong><br />
-          ${OFFICIAL_ADDRESS_FULL}<br />
-          Email: ${OFFICIAL_EMAIL} | Phone / WhatsApp: ${OFFICIAL_PHONE_DISPLAY}
-        </p>
-      </td>
-    </tr>
-  </table>
+<body style="margin: 0; padding: 16px; background-color: #ffffff; font-family: Arial, Helvetica, sans-serif; color: #1f2a22; font-size: 14px; line-height: 1.6;">
+  <div style="max-width: 580px; margin: 0 auto; border-left: 4px solid #1f3327; padding-left: 16px;">
+    <p style="margin: 0 0 12px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 18px; color: #1f3327;">
+      ${OFFICIAL_BUSINESS_NAME}
+    </p>
+    <p style="margin: 0 0 14px 0;">Dear ${escapeHtml(record.guest_name)},</p>
+    <p style="margin: 0 0 14px 0;">
+      Thank you for staying with ${OFFICIAL_BUSINESS_NAME}. Please find your stay invoice attached as a PDF file (<strong>Mulberry-Invoice-${escapeHtml(String(invoiceNumber).replace(/[^a-zA-Z0-9_-]/g, ""))}</strong>.pdf).
+    </p>
+    <p style="margin: 0 0 14px 0; color: #2b3a30;">
+      <strong>Booking Reference:</strong> ${escapeHtml(bookingRef)}<br />
+      <strong>Invoice Number:</strong> ${escapeHtml(invoiceNumber)}<br />
+      <strong>Room Type:</strong> ${escapeHtml(record.room_type_name)}<br />
+      <strong>Check-in:</strong> ${escapeHtml(record.check_in)}<br />
+      <strong>Check-out:</strong> ${escapeHtml(record.check_out)}<br />
+      <strong>Grand Total:</strong> ₹${totalFormatted}<br />
+      <strong>Amount Paid:</strong> ₹${paidFormatted}<br />
+      <strong>Balance Due:</strong> ₹${balanceFormatted}<br />
+      <strong>Payment Status:</strong> ${escapeHtml(paymentStatus)}
+    </p>
+    <p style="margin: 0 0 16px 0;">
+      If you have any questions regarding this billing statement, simply reply to this email.
+    </p>
+    <p style="margin: 0; font-size: 13px; color: #4a594e;">
+      Warm regards,<br />
+      <strong style="color: #1f3327;">${OFFICIAL_BUSINESS_NAME}</strong><br />
+      ${OFFICIAL_ADDRESS_FULL}<br />
+      Email: ${OFFICIAL_EMAIL} | WhatsApp: ${OFFICIAL_PHONE_DISPLAY}
+    </p>
+  </div>
 </body>
 </html>`;
 
@@ -408,7 +374,16 @@ async function sendViaGmailSmtp({ toEmail, subject, textBody, htmlBody, pdfBase6
     : (process.env.FROM_EMAIL || user || OFFICIAL_EMAIL).trim();
   const replyToEmail = (process.env.REPLY_TO_EMAIL || authenticatedFromEmail || OFFICIAL_EMAIL).trim();
 
+  const appDomain = (() => {
+    try {
+      return new URL(process.env.VITE_SITE_URL || "https://mulberryhomestay.vercel.app").hostname;
+    } catch {
+      return "mulberryhomestay.vercel.app";
+    }
+  })();
+
   const transporter = nodemailer.createTransport({
+    name: appDomain,
     host,
     port,
     secure,
@@ -418,10 +393,12 @@ async function sendViaGmailSmtp({ toEmail, subject, textBody, htmlBody, pdfBase6
     socketTimeout: 20000,
   });
 
+  const safeMsgSlug = String(filename || "invoice").replace(/[^a-zA-Z0-9_-]/g, "");
   const info = await transporter.sendMail({
     from: { name: OFFICIAL_BUSINESS_NAME, address: authenticatedFromEmail },
     replyTo: { name: OFFICIAL_BUSINESS_NAME, address: replyToEmail },
     to: toEmail,
+    messageId: `<${safeMsgSlug}-${Date.now()}@${appDomain}>`,
     envelope: {
       from: authenticatedFromEmail,
       to: toEmail,
