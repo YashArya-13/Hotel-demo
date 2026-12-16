@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://mulberryhomestay.vercel.app/sitemap.xml
+Agentmap: https://mulberryhomestay.vercel.app/.well-known/ard.json

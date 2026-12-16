@@ -1,0 +1,28 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:mulberryhomestay.vercel.app:docs:llms-overview",
+      "displayName": "Mulberry Homestay Concierge & Property Guide",
+      "type": "text/markdown",
+      "url": "https://mulberryhomestay.vercel.app/llms.txt",
+      "description": "Verified accommodation tariffs, 10-room inventory, homestay services, weekly dining menu, nearby Uttarakhand attractions, and contact links for Mulberry Homestay.",
+      "representativeQueries": [
+        "What are the room tariffs and family BHK rates at Mulberry Homestay?",
+        "How far is Mulberry Homestay from Jim Corbett National Park and Kainchi Dham?",
+        "Can I book the swimming pool, party hall, or conference room separately?"
+      ]
+    },
+    {
+      "identifier": "urn:air:mulberryhomestay.vercel.app:web:direct-reservations",
+      "displayName": "Mulberry Homestay Direct Room & Services Booking",
+      "type": "text/html",
+      "url": "https://mulberryhomestay.vercel.app/reserve",
+      "description": "Interactive booking page supporting Room Only, Room + Services, and Services Only reservations with instant PDF folio generation and WhatsApp dispatch.",
+      "representativeQueries": [
+        "Reserve a 1 BHK or 2 BHK family room with self kitchen near Jim Corbett",
+        "Book swimming pool access or party room at Mulberry Homestay Bailpokhra",
+        "Check available facilities and calculate stay cost in Ramnagar Uttarakhand"
+      ]
+    }
+  ]
+}

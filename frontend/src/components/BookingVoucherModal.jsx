@@ -59,9 +59,16 @@ export default function BookingVoucherModal({ booking, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-surface" style={{ maxWidth: "780px" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <div
+        className="modal-surface"
+        style={{ maxWidth: "780px" }}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="voucher-modal-title"
+      >
         <div className="d-flex justify-content-between align-items-center p-3 px-4 border-bottom bg-linen no-print" style={{ borderColor: "var(--line)" }}>
-          <span className="x-small text-uppercase tracking-wide fw-semibold text-accent">
+          <span id="voucher-modal-title" className="x-small text-uppercase tracking-wide fw-semibold text-accent">
             {booking.reference || `Folio #${booking.id}`} · {booking.status || "Pending Confirmation"}
           </span>
           <div className="d-flex align-items-center gap-2">
@@ -75,7 +82,13 @@ export default function BookingVoucherModal({ booking, onClose }) {
             <button type="button" className="btn-espresso py-2 px-3" onClick={() => window.print()}>
               <Printer size={13} /> Print Voucher
             </button>
-            <button type="button" className="modal-close-btn position-static" onClick={onClose} aria-label="Close">
+            <button
+              type="button"
+              autoFocus
+              className="modal-close-btn position-static"
+              onClick={onClose}
+              aria-label="Close reservation voucher"
+            >
               <X size={16} />
             </button>
           </div>

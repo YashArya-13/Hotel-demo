@@ -15,6 +15,7 @@ import {
 } from "../services/hotelService";
 import { generateBookingPdf } from "../utils/bookingPdf";
 import { useCurrency } from "../context/CurrencyContext";
+import { trackEvent } from "../utils/analytics";
 import BookingVoucherModal from "./BookingVoucherModal";
 import TurnstileWidget from "./TurnstileWidget";
 import {
@@ -318,6 +319,15 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
       setSavedBookings(getSavedBookings());
       setDeliveryStatus({ state: "sending" });
 
+      // Privacy-safe analytics event (no guest PII)
+      trackEvent("booking_submitted", {
+        booking_mode: bookingMode,
+        room_type_name: result.room_type_name,
+        nights: Number(result.nights) || 1,
+        guests: Number(result.guests) || 1,
+        services_count: activeServiceIdsForBooking.length,
+      });
+
       window.open(waUrl, "_blank", "noopener,noreferrer");
 
       const dispatchRes = await dispatchBookingPdf({
@@ -377,7 +387,7 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                 <>
                   <div className="rounded overflow-hidden mb-3 border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
                     <img
-                      src={featuredService?.image || "/images/event-party-hall.jpg"}
+                      src={featuredService?.image || "/images/event-party-hall.webp"}
                       alt={featuredService?.name || "Homestay Services"}
                       style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     />
@@ -471,12 +481,11 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
           <div className="col-lg-8 p-4 p-md-5">
             {/* Booking Option Tabs */}
             <div className="mb-4 pb-3 border-bottom" style={{ borderColor: "var(--line)" }}>
-              <label className="clean-label mb-2">Choose Booking Option</label>
-              <div className="d-flex flex-wrap gap-2" role="tablist" aria-label="Booking type options">
+              <span id="booking-mode-label" className="clean-label mb-2">Choose Booking Option</span>
+              <div className="d-flex flex-wrap gap-2" role="group" aria-labelledby="booking-mode-label">
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={bookingMode === "room"}
+                  aria-pressed={bookingMode === "room"}
                   className={`pill-tab ${bookingMode === "room" ? "active" : ""}`}
                   onClick={() => handleModeChange("room")}
                 >
@@ -484,8 +493,7 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                 </button>
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={bookingMode === "both"}
+                  aria-pressed={bookingMode === "both"}
                   className={`pill-tab ${bookingMode === "both" ? "active" : ""}`}
                   onClick={() => handleModeChange("both")}
                 >
@@ -493,8 +501,7 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                 </button>
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={bookingMode === "services"}
+                  aria-pressed={bookingMode === "services"}
                   className={`pill-tab ${bookingMode === "services" ? "active" : ""}`}
                   onClick={() => handleModeChange("services")}
                 >
@@ -524,55 +531,67 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
 
               <div className="row g-3">
                 <div className="col-md-6">
-                  <label className="clean-label">Full Name *</label>
+                  <label htmlFor="booking-guest-name" className="clean-label">Full Name *</label>
                   <input
+                    id="booking-guest-name"
                     type="text"
                     required
+                    aria-invalid={Boolean(fieldErrors.guest_name)}
+                    aria-describedby={fieldErrors.guest_name ? "err-booking-guest-name" : undefined}
                     className={`clean-input ${fieldErrors.guest_name ? "border-danger" : ""}`}
                     placeholder="e.g. Vikram Singhania"
                     value={form.guest_name}
                     onChange={(e) => update("guest_name", e.target.value)}
                   />
                   {fieldErrors.guest_name && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.guest_name}</div>
+                    <div id="err-booking-guest-name" role="alert" className="x-small text-danger mt-1">{fieldErrors.guest_name}</div>
                   )}
                 </div>
 
                 <div className="col-md-6">
-                  <label className="clean-label">Contact Number / WhatsApp *</label>
+                  <label htmlFor="booking-phone" className="clean-label">Contact Number / WhatsApp *</label>
                   <input
+                    id="booking-phone"
                     type="tel"
                     required
+                    aria-invalid={Boolean(fieldErrors.phone)}
+                    aria-describedby={fieldErrors.phone ? "err-booking-phone" : undefined}
                     className={`clean-input ${fieldErrors.phone ? "border-danger" : ""}`}
                     placeholder="+91 98765 43210"
                     value={form.phone}
                     onChange={(e) => update("phone", e.target.value)}
                   />
                   {fieldErrors.phone && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.phone}</div>
+                    <div id="err-booking-phone" role="alert" className="x-small text-danger mt-1">{fieldErrors.phone}</div>
                   )}
                 </div>
 
                 <div className="col-md-6">
-                  <label className="clean-label">Customer Email (For PDF Attachment) *</label>
+                  <label htmlFor="booking-email" className="clean-label">Customer Email (For PDF Attachment) *</label>
                   <input
+                    id="booking-email"
                     type="email"
                     required
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    aria-describedby={fieldErrors.email ? "err-booking-email" : undefined}
                     className={`clean-input ${fieldErrors.email ? "border-danger" : ""}`}
                     placeholder="guest@example.com"
                     value={form.email}
                     onChange={(e) => update("email", e.target.value)}
                   />
                   {fieldErrors.email && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.email}</div>
+                    <div id="err-booking-email" role="alert" className="x-small text-danger mt-1">{fieldErrors.email}</div>
                   )}
                 </div>
 
                 {!isServicesOnly && (
                   <div className="col-md-6">
-                    <label className="clean-label">Room / Family Package *</label>
+                    <label htmlFor="booking-room-type" className="clean-label">Room / Family Package *</label>
                     <select
+                      id="booking-room-type"
                       required
+                      aria-invalid={Boolean(fieldErrors.room_type)}
+                      aria-describedby={fieldErrors.room_type ? "err-booking-room-type" : undefined}
                       className={`clean-select ${fieldErrors.room_type ? "border-danger" : ""}`}
                       value={form.room_type}
                       onChange={(e) => update("room_type", e.target.value)}
@@ -585,50 +604,59 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                       ))}
                     </select>
                     {fieldErrors.room_type && (
-                      <div className="x-small text-danger mt-1">{fieldErrors.room_type}</div>
+                      <div id="err-booking-room-type" role="alert" className="x-small text-danger mt-1">{fieldErrors.room_type}</div>
                     )}
                   </div>
                 )}
 
                 <div className={isServicesOnly ? "col-md-6" : "col-md-4"}>
-                  <label className="clean-label">
+                  <label htmlFor="booking-check-in" className="clean-label">
                     {isServicesOnly ? "Visit / Event Date *" : "Check-In *"}
                   </label>
                   <input
+                    id="booking-check-in"
                     type="date"
                     required
                     min={today}
+                    aria-invalid={Boolean(fieldErrors.check_in)}
+                    aria-describedby={fieldErrors.check_in ? "err-booking-check-in" : undefined}
                     className={`clean-input ${fieldErrors.check_in ? "border-danger" : ""}`}
                     value={form.check_in}
                     onChange={(e) => update("check_in", e.target.value)}
                   />
                   {fieldErrors.check_in && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.check_in}</div>
+                    <div id="err-booking-check-in" role="alert" className="x-small text-danger mt-1">{fieldErrors.check_in}</div>
                   )}
                 </div>
 
                 {!isServicesOnly && (
                   <div className="col-md-4">
-                    <label className="clean-label">Check-Out *</label>
+                    <label htmlFor="booking-check-out" className="clean-label">Check-Out *</label>
                     <input
+                      id="booking-check-out"
                       type="date"
                       required
                       min={form.check_in || today}
+                      aria-invalid={Boolean(fieldErrors.check_out)}
+                      aria-describedby={fieldErrors.check_out ? "err-booking-check-out" : undefined}
                       className={`clean-input ${fieldErrors.check_out ? "border-danger" : ""}`}
                       value={form.check_out}
                       onChange={(e) => update("check_out", e.target.value)}
                     />
                     {fieldErrors.check_out && (
-                      <div className="x-small text-danger mt-1">{fieldErrors.check_out}</div>
+                      <div id="err-booking-check-out" role="alert" className="x-small text-danger mt-1">{fieldErrors.check_out}</div>
                     )}
                   </div>
                 )}
 
                 <div className={isServicesOnly ? "col-md-6" : "col-md-4"}>
-                  <label className="clean-label">
+                  <label htmlFor="booking-guests" className="clean-label">
                     {isServicesOnly ? "Guests / Attendees" : "Guests"}
                   </label>
                   <select
+                    id="booking-guests"
+                    aria-invalid={Boolean(fieldErrors.guests)}
+                    aria-describedby={fieldErrors.guests ? "err-booking-guests" : undefined}
                     className={`clean-select ${fieldErrors.guests ? "border-danger" : ""}`}
                     value={form.guests}
                     onChange={(e) => update("guests", e.target.value)}
@@ -643,16 +671,17 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                     ))}
                   </select>
                   {fieldErrors.guests && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.guests}</div>
+                    <div id="err-booking-guests" role="alert" className="x-small text-danger mt-1">{fieldErrors.guests}</div>
                   )}
                 </div>
 
                 <div className="col-12 mt-2">
-                  <label className="clean-label">Payment Preference</label>
-                  <div className="row g-2">
+                  <span id="booking-payment-label" className="clean-label">Payment Preference</span>
+                  <div className="row g-2" role="radiogroup" aria-labelledby="booking-payment-label">
                     <div className="col-md-6">
-                      <label className={`choice-box ${paymentOption === "hotel" ? "selected" : ""}`}>
+                      <label htmlFor="booking-payment-hotel" className={`choice-box ${paymentOption === "hotel" ? "selected" : ""}`}>
                         <input
+                          id="booking-payment-hotel"
                           type="radio"
                           name="paymentOption"
                           value="hotel"
@@ -666,8 +695,9 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                       </label>
                     </div>
                     <div className="col-md-6">
-                      <label className={`choice-box ${paymentOption === "card_deposit" ? "selected" : ""}`}>
+                      <label htmlFor="booking-payment-guarantee" className={`choice-box ${paymentOption === "card_deposit" ? "selected" : ""}`}>
                         <input
+                          id="booking-payment-guarantee"
                           type="radio"
                           name="paymentOption"
                           value="card_deposit"
@@ -676,7 +706,7 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                         />
                         <div>
                           <div className="small fw-medium text-ink d-flex align-items-center gap-1">
-                            <CreditCard size={13} className="text-accent" /> 10% Priority Guarantee
+                            <CreditCard size={13} className="text-accent" aria-hidden="true" /> 10% Priority Guarantee
                           </div>
                           <div className="x-small text-muted-stone">Hold request via owner confirmation.</div>
                         </div>
@@ -688,23 +718,25 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                 {/* Official Services & Charges Selector */}
                 <div className="col-12">
                   <div className="d-flex flex-wrap justify-content-between align-items-center mb-1">
-                    <label className="clean-label mb-0">
+                    <span id="booking-services-label" className="clean-label mb-0">
                       {isServicesOnly
                         ? "Select Homestay Services to Book *"
                         : bookingMode === "room"
                         ? "Optional Stay Requests (Switch to Room + Services for Pool/Party/Hall)"
                         : "Optional Services & Facilities"}
-                    </label>
+                    </span>
                   </div>
-                  <div className="row g-2">
+                  <div className="row g-2" role="group" aria-labelledby="booking-services-label">
                     {bookingMode !== "room" &&
                       activeServices.map((svc) => {
                         const checked = selectedServices.includes(svc.id);
                         const isPerPerson = Boolean(svc.perPerson ?? svc.per_person);
+                        const svcInputId = `booking-svc-${svc.id}`;
                         return (
                           <div key={svc.id} className="col-sm-6 col-md-4">
-                            <label className={`choice-box ${checked ? "selected" : ""}`}>
+                            <label htmlFor={svcInputId} className={`choice-box ${checked ? "selected" : ""}`}>
                               <input
+                                id={svcInputId}
                                 type="checkbox"
                                 checked={checked}
                                 onChange={() => toggleService(svc.id)}
@@ -720,8 +752,9 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                         );
                       })}
                     <div className="col-sm-6 col-md-4">
-                      <label className={`choice-box ${safariRequested ? "selected" : ""}`}>
+                      <label htmlFor="booking-safari" className={`choice-box ${safariRequested ? "selected" : ""}`}>
                         <input
+                          id="booking-safari"
                           type="checkbox"
                           checked={safariRequested}
                           onChange={(e) => setSafariRequested(e.target.checked)}
@@ -733,8 +766,9 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                       </label>
                     </div>
                     <div className="col-sm-6 col-md-4">
-                      <label className={`choice-box ${transferRequested ? "selected" : ""}`}>
+                      <label htmlFor="booking-transfer" className={`choice-box ${transferRequested ? "selected" : ""}`}>
                         <input
+                          id="booking-transfer"
                           type="checkbox"
                           checked={transferRequested}
                           onChange={(e) => setTransferRequested(e.target.checked)}
@@ -747,14 +781,16 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                     </div>
                   </div>
                   {fieldErrors.services && (
-                    <div className="x-small text-danger mt-1">{fieldErrors.services}</div>
+                    <div role="alert" className="x-small text-danger mt-1">{fieldErrors.services}</div>
                   )}
                 </div>
 
                 <div className="col-12">
-                  <label className="clean-label">Special Requests &amp; Meal Notes</label>
+                  <label htmlFor="booking-notes" className="clean-label">Special Requests &amp; Meal Notes</label>
                   <textarea
+                    id="booking-notes"
                     rows="2"
+                    aria-invalid={Boolean(fieldErrors.notes)}
                     className={`clean-textarea ${fieldErrors.notes ? "border-danger" : ""}`}
                     placeholder="Self-kitchen setup, weekly meal preferences, pre-safari breakfast..."
                     value={form.message}
@@ -844,6 +880,12 @@ export default function BookingForm({ rooms, services, prefillData, hideTitle = 
                           target="_blank"
                           rel="noopener noreferrer"
                           className="btn-whatsapp-subtle"
+                          onClick={() =>
+                            trackEvent("whatsapp_click", {
+                              source_section: "booking_confirmation",
+                              booking_mode: bookingMode,
+                            })
+                          }
                         >
                           <MessageSquare size={14} /> Owner WhatsApp
                         </a>

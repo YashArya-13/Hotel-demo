@@ -1,0 +1,227 @@
+export const DEFAULT_SITE_URL = "https://mulberryhomestay.vercel.app";
+
+export function normalizeSiteUrl(rawUrl) {
+  const candidate = String(rawUrl || DEFAULT_SITE_URL).trim();
+  const clean = candidate.replace(/\/+$/, "");
+  if (/^https?:\/\/[^/\s]+/i.test(clean)) {
+    return clean;
+  }
+  return DEFAULT_SITE_URL;
+}
+
+export function getConfiguredSiteUrl() {
+  const envUrl =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? import.meta.env.VITE_SITE_URL
+      : typeof process !== "undefined" && process.env
+      ? process.env.VITE_SITE_URL
+      : "";
+  return normalizeSiteUrl(envUrl);
+}
+
+export const PROPERTY_SEO = {
+  name: "Mulberry Homestay",
+  legalName: "Mulberry Homestay & Private Reserve",
+  streetAddress: "Devi Mandir Road, Bail Pokhra",
+  addressLocality: "Ramnagar",
+  addressRegion: "Uttarakhand",
+  postalCode: "263140",
+  addressCountry: "IN",
+  telephone: "+91-94109-84384",
+  email: "concierge@mulberryhotel.com",
+  googleMapsUrl: "https://maps.app.goo.gl/umSJAxr55ZLZPE649?g_st=ac",
+  priceRange: "₹800 – ₹7,000",
+  numberOfRooms: 10,
+};
+
+export const ROUTE_SEO = {
+  "/": {
+    title: "Mulberry Homestay | 10-Room Retreat in Bailpokhra, Ramnagar near Jim Corbett",
+    description:
+      "Book Mulberry Homestay in Bailpokhra, Ramnagar, Uttarakhand — 10-room family property 15 minutes from Jim Corbett National Park with 1 & 2 BHK self-kitchen suites, AC/Non-AC rooms, indoor swimming pool & event halls.",
+    keywords:
+      "Mulberry Homestay, Ramnagar homestay, Jim Corbett National Park hotel, Bailpokhra stay, Uttarakhand family homestay, 1 BHK 2 BHK self kitchen Ramnagar, swimming pool homestay Corbett",
+    image: "/images/homestay-exterior.webp",
+    robots: "index, follow",
+    priority: "1.0",
+    changefreq: "weekly",
+    indexable: true,
+    breadcrumb: "Home",
+  },
+  "/suites": {
+    title: "Rooms, Family BHK Suites & Services | Mulberry Homestay Ramnagar",
+    description:
+      "Transparent tariffs across our 10-room property in Bailpokhra, Ramnagar: Single Bed (₹800), Basic & Classic Rooms, Deluxe AC, 1 BHK & 2 BHK with Guests Self Kitchen, plus Swimming Pool, Party, Birthday & Conference rooms.",
+    keywords:
+      "Mulberry Homestay room tariff, 1 BHK family room Ramnagar, 2 BHK homestay Jim Corbett, conference room Ramnagar, swimming pool Bailpokhra",
+    image: "/images/suite-deluxe.webp",
+    robots: "index, follow",
+    priority: "0.9",
+    changefreq: "weekly",
+    indexable: true,
+    breadcrumb: "Rooms & Services",
+  },
+  "/attractions": {
+    title: "Explore Nearby | Kainchi Dham, Jim Corbett Reserve & Naini Lake from Mulberry Homestay",
+    description:
+      "Discover nearby Uttarakhand attractions departing from Mulberry Homestay on Devi Mandir Road, Bail Pokhra: Jim Corbett Tiger Reserve, Corbett Falls, Jim Corbett Museum Kaladhungi, Garjiya Devi Temple, Naini Lake & Kainchi Dham.",
+    keywords:
+      "places near Bailpokhra Ramnagar, Kainchi Dham from Ramnagar, Jim Corbett Museum Kaladhungi, Corbett Falls, Garjiya Devi Temple, Naini Lake day trip",
+    image: "/images/hotel-exterior.webp",
+    robots: "index, follow",
+    priority: "0.9",
+    changefreq: "weekly",
+    indexable: true,
+    breadcrumb: "Explore Nearby",
+  },
+  "/experiences": {
+    title: "Corbett Safaris, Swimming Pool & Grounds | Mulberry Homestay Uttarakhand",
+    description:
+      "Explore Jim Corbett Tiger Reserve safari gates (Dhikala, Bijrani, Jhirna, Durga Devi), indoor swimming pool access, fairy-lit veranda dining, and retreat packages in Ramnagar.",
+    keywords:
+      "Jim Corbett safari stay Ramnagar, Dhikala Bijrani Jhirna homestay, Mulberry Homestay swimming pool, Bailpokhra retreat",
+    image: "/images/swimming-pool.webp",
+    robots: "index, follow",
+    priority: "0.8",
+    changefreq: "weekly",
+    indexable: true,
+    breadcrumb: "Experiences",
+  },
+  "/dining": {
+    title: "Dining, Guests Self Kitchen & Weekly Menu | Mulberry Homestay Ramnagar",
+    description:
+      "Enjoy fresh Monday-to-Sunday home-style Kumaoni and North Indian meals, early pre-safari breakfast boxes, or cook in our modular Guests Self Kitchen inside Family BHK suites.",
+    keywords:
+      "homestay with self kitchen Ramnagar, Kumaoni meals Jim Corbett, Mulberry Homestay weekly menu, family kitchen stay Uttarakhand",
+    image: "/images/dining-terrace.webp",
+    robots: "index, follow",
+    priority: "0.8",
+    changefreq: "weekly",
+    indexable: true,
+    breadcrumb: "Dining & Kitchen",
+  },
+  "/gallery": {
+    title: "Photo Gallery | Rooms, Pool, Self Kitchen & Lawn at Mulberry Homestay",
+    description:
+      "Browse authentic photographs of Mulberry Homestay exterior lawns, gated courtyard parking, 1 BHK & 2 BHK family suites, AC/Non-AC rooms, indoor pool, conference hall, and modular self kitchen.",
+    keywords:
+      "Mulberry Homestay photos, Bailpokhra homestay gallery, Ramnagar rooms images, Guests Self Kitchen photos",
+    image: "/images/courtyard-parking.webp",
+    robots: "index, follow",
+    priority: "0.7",
+    changefreq: "monthly",
+    indexable: true,
+    breadcrumb: "Gallery",
+  },
+  "/reserve": {
+    title: "Direct Booking | Rooms & Homestay Services at Mulberry Homestay",
+    description:
+      "Reserve rooms only, book services only (Swimming Pool, Party Room, Kitty Party, Birthday Setup, Conference Room), or combine room + services with instant PDF confirmation and WhatsApp dispatch.",
+    keywords:
+      "book Mulberry Homestay Ramnagar, Jim Corbett room booking, party hall booking Ramnagar, swimming pool booking Bailpokhra",
+    image: "/images/event-party-hall.webp",
+    robots: "index, follow",
+    priority: "0.9",
+    changefreq: "weekly",
+    indexable: true,
+    breadcrumb: "Reserve",
+  },
+  "/concierge": {
+    title: "Concierge, Google Maps Directions & FAQs | Mulberry Homestay Ramnagar",
+    description:
+      "Plan your journey to Mulberry Homestay, Devi Mandir Road, Bail Pokhra, Ramnagar, Uttarakhand 263140. Get route guidance, safari permit help, and instant owner WhatsApp support.",
+    keywords:
+      "Mulberry Homestay address, how to reach Bailpokhra Ramnagar, Jim Corbett stay FAQs, Mulberry Homestay contact number",
+    image: "/images/conference-room.webp",
+    robots: "index, follow",
+    priority: "0.7",
+    changefreq: "monthly",
+    indexable: true,
+    breadcrumb: "Concierge",
+  },
+  "/admin": {
+    title: "Operations Console | Mulberry Homestay",
+    description: "Private staff and owner operations portal for Mulberry Homestay.",
+    image: "/images/homestay-exterior.webp",
+    robots: "noindex, nofollow",
+    indexable: false,
+    breadcrumb: "Staff Portal",
+  },
+};
+
+export function getRouteSeo(pathname = "/") {
+  const clean = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  return ROUTE_SEO[clean] || ROUTE_SEO["/"];
+}
+
+export function buildStructuredData(siteUrl, pathname = "/") {
+  const cleanPath = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  const route = getRouteSeo(cleanPath);
+  const canonicalUrl = `${siteUrl}${cleanPath === "/" ? "" : cleanPath}`;
+
+  if (route.indexable === false) {
+    return null;
+  }
+
+  const lodgingSchema = {
+    "@context": "https://schema.org",
+    "@type": ["LodgingBusiness", "Hotel"],
+    "@id": `${siteUrl}/#lodging`,
+    name: PROPERTY_SEO.name,
+    legalName: PROPERTY_SEO.legalName,
+    url: siteUrl,
+    image: [
+      `${siteUrl}/images/homestay-exterior.webp`,
+      `${siteUrl}/images/suite-deluxe.webp`,
+      `${siteUrl}/images/swimming-pool.webp`,
+      `${siteUrl}/images/dining-terrace.webp`,
+    ],
+    description: ROUTE_SEO["/"].description,
+    telephone: PROPERTY_SEO.telephone,
+    email: PROPERTY_SEO.email,
+    priceRange: PROPERTY_SEO.priceRange,
+    numberOfRooms: PROPERTY_SEO.numberOfRooms,
+    hasMap: PROPERTY_SEO.googleMapsUrl,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: PROPERTY_SEO.streetAddress,
+      addressLocality: PROPERTY_SEO.addressLocality,
+      addressRegion: PROPERTY_SEO.addressRegion,
+      postalCode: PROPERTY_SEO.postalCode,
+      addressCountry: PROPERTY_SEO.addressCountry,
+    },
+    amenityFeature: [
+      { "@type": "LocationFeatureSpecification", name: "Wi-Fi Available", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Gated On-Site Parking", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Guests Self Kitchen (1 & 2 BHK)", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Indoor Swimming Pool (On Demand)", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Home-Style Daily Meals", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Conference & Party Spaces", value: true },
+    ],
+  };
+
+  const schemas = [lodgingSchema];
+
+  if (cleanPath !== "/" && route.breadcrumb) {
+    schemas.push({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: siteUrl,
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: route.breadcrumb,
+          item: canonicalUrl,
+        },
+      ],
+    });
+  }
+
+  return schemas;
+}

@@ -1,0 +1,48 @@
+# Mulberry Homestay
+
+> Calm 10-room homestay property on Devi Mandir Road, Bail Pokhra, Ramnagar, Nainital District, Uttarakhand 263140, India — approximately 15 minutes from Jim Corbett National Park gates.
+
+## Key Property Details
+
+- **Location:** Devi Mandir Road, Bail Pokhra, Ramnagar, Uttarakhand 263140, India
+- **Contact Phone / WhatsApp:** +91 94109 84384
+- **Email:** concierge@mulberryhotel.com
+- **Google Maps Pin:** https://maps.app.goo.gl/umSJAxr55ZLZPE649?g_st=ac
+- **Inventory:** 10 rooms across 6 nightly tariff options (₹800 to ₹7,000 per night)
+
+## Accommodation Tariffs
+
+- Family Room (1 BHK) with Hall & Guests Self Kitchen: ₹4,500 / night (up to 4 guests)
+- Family Room (2 BHK) with Large Hall & Guests Self Kitchen: ₹7,000 / night (up to 6 guests)
+- Single Room (with A.C.): ₹4,000 / night (up to 2 guests)
+- Single Room (without A.C.): ₹3,000 / night (up to 2 guests)
+- Single Room (Basic): ₹2,000 / night (up to 2 guests)
+- Single Bed in Room (Sharing Basis): ₹800 / night (1 guest)
+
+## Homestay Services (Bookable Separately or With Rooms)
+
+- Swimming Pool Access (On Demand): ₹150 / person
+- Party Room (up to 10 families): ₹3,000
+- Kitty Party (up to 10 families): ₹3,000
+- Birthday Celebration Setup (up to 15 persons): ₹2,500
+- Conference Room (up to 10 persons): ₹5,000
+
+## Nearby Attractions (Estimated Road Distance & Driving Time from Homestay)
+
+- Corbett Falls: est. 10.2 km (approx. 11 minutes)
+- Jim Corbett Museum, Kaladhungi: est. 13.7 km (approx. 17 minutes)
+- Jim Corbett Tiger Reserve Office: est. 16.9 km (approx. 24 minutes)
+- Garjiya Devi Temple: est. 29.8 km (approx. 49 minutes)
+- Nainital / Naini Lake: est. 46.2 km (approx. 1 hour 19 minutes)
+- Kainchi Dham: est. 63.6 km (approx. 1 hour 58 minutes)
+
+## Public Pages
+
+- [Home](https://mulberryhomestay.vercel.app/): Overview of rooms, homestay services, nearby safaris, and property highlights.
+- [Rooms & Services](https://mulberryhomestay.vercel.app/suites): Detailed 10-room tariff options, amenities, and event facility charges.
+- [Explore Nearby](https://mulberryhomestay.vercel.app/attractions): Curated nearby destinations with route map and Google Maps directions.
+- [Experiences & Safaris](https://mulberryhomestay.vercel.app/experiences): Jim Corbett safari gates, grounds map, and stay packages.
+- [Dining & Kitchen](https://mulberryhomestay.vercel.app/dining): Weekly Monday–Sunday home-style menu and Guests Self Kitchen overview.
+- [Photo Gallery](https://mulberryhomestay.vercel.app/gallery): Property photographs organized by rooms, self-kitchen, pool, events, and exterior.
+- [Direct Reservations](https://mulberryhomestay.vercel.app/reserve): Book Rooms Only, Room + Services, or Services Only with PDF folio & WhatsApp support.
+- [Concierge & FAQs](https://mulberryhomestay.vercel.app/concierge): Interactive concierge, FAQs, and arrival directions.

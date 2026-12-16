@@ -13,6 +13,7 @@ export default defineConfig({
         manualChunks: {
           "react-vendor": ["react", "react-dom"],
           "ui-icons": ["lucide-react"],
+          supabase: ["@supabase/supabase-js"],
         },
       },
     },

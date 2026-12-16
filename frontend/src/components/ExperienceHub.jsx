@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { MapPin, Clock, Compass, Check, ArrowRight, Sparkles, Navigation } from "lucide-react";
 import { SERVICE_CATALOG, fetchServices, HOTEL_INFO } from "../services/hotelService";
+import { trackEvent } from "../utils/analytics";
 import { useCurrency } from "../context/CurrencyContext";
 import { Link } from "../context/RouterContext";
 
@@ -14,7 +15,7 @@ const SAFARI_ZONES = [
     sightingRate: 95,
     season: "15 Nov – 15 Jun",
     shifts: "Dawn 5:45 AM · Afternoon 2:30 PM",
-    image: "/images/homestay-exterior.jpg",
+    image: "/images/homestay-exterior.webp",
     fauna: ["Bengal Tiger", "Asian Elephant", "Gharial", "Hog Deer"],
   },
   {
@@ -26,7 +27,7 @@ const SAFARI_ZONES = [
     sightingRate: 92,
     season: "15 Oct – 30 Jun",
     shifts: "Dawn 6:00 AM · Afternoon 2:30 PM",
-    image: "/images/hotel-exterior.jpg",
+    image: "/images/hotel-exterior.webp",
     fauna: ["Bengal Tiger", "Leopard", "Spotted Deer", "Hornbill"],
   },
   {
@@ -38,7 +39,7 @@ const SAFARI_ZONES = [
     sightingRate: 88,
     season: "Open Year-Round",
     shifts: "Dawn 6:00 AM · Afternoon 3:00 PM",
-    image: "/images/suite-serene.jpg",
+    image: "/images/suite-serene.webp",
     fauna: ["Sloth Bear", "Bengal Tiger", "Wild Boar", "Hornbill"],
   },
   {
@@ -50,7 +51,7 @@ const SAFARI_ZONES = [
     sightingRate: 84,
     season: "15 Nov – 15 Jun",
     shifts: "Dawn 6:00 AM · Afternoon 2:30 PM",
-    image: "/images/courtyard-parking.jpg",
+    image: "/images/courtyard-parking.webp",
     fauna: ["Leopard", "Golden Mahseer", "Crested Eagle", "Otter"],
   },
 ];
@@ -61,7 +62,7 @@ const GROUNDS_SPOTS = [
     name: "Indoor Swimming Pool & Plunge",
     tag: "Pool Access · ₹150 / Person",
     coords: { x: 24, y: 48 },
-    image: "/images/swimming-pool.jpg",
+    image: "/images/swimming-pool.webp",
     description: "Crystal-clear mosaic indoor swimming pool with shallow children's section, available on demand.",
     hours: "7:00 AM – 8:00 PM",
   },
@@ -70,7 +71,7 @@ const GROUNDS_SPOTS = [
     name: "Guests Self Kitchen & Homestyle Prep",
     tag: "Self Kitchen",
     coords: { x: 46, y: 40 },
-    image: "/images/hotel-kitchen.jpg",
+    image: "/images/hotel-kitchen.webp",
     description: "Modular kitchen included inside Family 1 BHK & 2 BHK stays with stove, purifier, and prep counter.",
     hours: "Included in Family BHK",
   },
@@ -79,7 +80,7 @@ const GROUNDS_SPOTS = [
     name: "Veranda Fairy-Lit Dining Terrace",
     tag: "Terrace Dining",
     coords: { x: 64, y: 36 },
-    image: "/images/dining-terrace.jpg",
+    image: "/images/dining-terrace.webp",
     description: "Warm string-lit open-air dining terrace serving home-style daily Kumaoni & North Indian dishes.",
     hours: "7:30 AM – 10:30 PM",
   },
@@ -88,7 +89,7 @@ const GROUNDS_SPOTS = [
     name: "Conference Room & Group Lounge",
     tag: "Conference · ₹5,000",
     coords: { x: 78, y: 58 },
-    image: "/images/conference-room.jpg",
+    image: "/images/conference-room.webp",
     description: "Dedicated sofa-lounge conference room for meetings, workshops, and group discussions (up to 10 persons).",
     hours: "By Reservation",
   },
@@ -97,7 +98,7 @@ const GROUNDS_SPOTS = [
     name: "Party, Kitty & Birthday Hall",
     tag: "Event Hall",
     coords: { x: 60, y: 56 },
-    image: "/images/event-party-hall.jpg",
+    image: "/images/event-party-hall.webp",
     description: "Spacious indoor hall hosting family gatherings, kitty parties (₹3,000), and birthday setups (₹2,500).",
     hours: "By Reservation",
   },
@@ -106,7 +107,7 @@ const GROUNDS_SPOTS = [
     name: "Paved Courtyard & Gated Parking",
     tag: "On-Site Parking",
     coords: { x: 32, y: 74 },
-    image: "/images/courtyard-parking.jpg",
+    image: "/images/courtyard-parking.webp",
     description: "Wide interlocking brick driveway with safe gated parking inside the property.",
     hours: "24/7 Access",
   },
@@ -119,7 +120,7 @@ const RETREAT_PACKAGES = [
     nights: "2 Nights / 3 Days",
     price: "₹9,000 + Safari",
     description: "Family Room (1 BHK) at ₹4,500/night with Guests Self Kitchen, parking, and safari gate coordination.",
-    image: "/images/suite-deluxe.jpg",
+    image: "/images/suite-deluxe.webp",
     inclusions: ["Family 1 BHK (₹4,500/night)", "Guests Self Kitchen Included", "Pool Access Add-On (₹150/person)"],
   },
   {
@@ -128,7 +129,7 @@ const RETREAT_PACKAGES = [
     nights: "2 Nights / 3 Days",
     price: "₹14,000 + Event",
     description: "2-Bedroom Family BHK (₹7,000/night) ideal for reunions, birthdays, and kitty celebrations near Corbett.",
-    image: "/images/homestay-exterior.jpg",
+    image: "/images/homestay-exterior.webp",
     inclusions: ["Family 2 BHK (₹7,000/night)", "Up to 6 Guests + Kitchen", "Party / Conference Hall Option"],
   },
   {
@@ -137,7 +138,7 @@ const RETREAT_PACKAGES = [
     nights: "Flexible Stay",
     price: "From ₹800 / night",
     description: "Single bed on sharing basis (₹800/night) for guests who only want a clean bed to sleep, or Basic Room (₹2,000/night).",
-    image: "/images/room-twin-sharing.jpg",
+    image: "/images/room-twin-sharing.webp",
     inclusions: ["Single Bed Only (₹800/night)", "Reading Desk & High-Speed Wi-Fi", "Ramnagar Station Proximity"],
   },
 ];
@@ -266,7 +267,7 @@ export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, 
           <div className="row g-4 align-items-stretch">
             <div className="col-lg-7">
               <div className="map-canvas-box">
-                <img src="/images/homestay-exterior.jpg" alt="Mulberry Homestay Grounds" />
+                <img src="/images/homestay-exterior.webp" alt="Mulberry Homestay Grounds" />
                 {GROUNDS_SPOTS.map((spot) => (
                   <button
                     key={spot.id}
@@ -310,6 +311,12 @@ export default function ExperienceHub({ activeTab, onTabChange, onSelectSafari, 
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-stone-outline w-100 justify-content-center"
+                        onClick={() =>
+                          trackEvent("directions_click", {
+                            source_section: "experience_grounds",
+                            destination: "Mulberry Homestay",
+                          })
+                        }
                       >
                         <Navigation size={14} /> Open Exact Pin on Google Maps
                       </a>

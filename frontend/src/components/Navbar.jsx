@@ -16,6 +16,15 @@ export default function Navbar({ onOpenAiChat }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   const isLightHeader = scrolled || pathname !== "/";
 
   const navItems = [
@@ -30,7 +39,7 @@ export default function Navbar({ onOpenAiChat }) {
 
   return (
     <header className={`site-header ${isLightHeader ? "scrolled" : ""}`}>
-      <nav className="navbar navbar-expand-lg py-0">
+      <nav className="navbar navbar-expand-lg py-0" aria-label="Primary Navigation">
         <div className="container">
           <Link className="d-inline-block" to="/" onClick={() => setMobileOpen(false)}>
             <span className="brand-wordmark">MULBERRY</span>
@@ -38,15 +47,20 @@ export default function Navbar({ onOpenAiChat }) {
           </Link>
 
           <button
-            className="border-0 bg-transparent text-reset d-lg-none p-1"
+            className="border-0 bg-transparent text-reset d-lg-none p-2"
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle navigation"
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="main-nav-drawer"
           >
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
 
-          <div className={`collapse navbar-collapse ${mobileOpen ? "show mobile-drawer" : ""}`}>
+          <div
+            id="main-nav-drawer"
+            className={`collapse navbar-collapse ${mobileOpen ? "show mobile-drawer" : ""}`}
+          >
             <ul className="navbar-nav mx-auto mb-3 mb-lg-0">
               {navItems.map((item) => (
                 <li className="nav-item" key={item.to}>

@@ -53,7 +53,7 @@ export const ROOMS = [
       "1 Bedroom + Hall + private Guests Self Kitchen. Ideal for families and small groups seeking a comfortable homestyle stay.",
     price_per_night: 4500.0,
     max_guests: 4,
-    image_url: "/images/suite-deluxe.jpg",
+    image_url: "/images/suite-deluxe.webp",
     amenities: [
       "1 Bedroom + Hall",
       "Guests Self Kitchen",
@@ -72,7 +72,7 @@ export const ROOMS = [
       "2 Bedrooms + expansive family hall + Guests Self Kitchen. Designed spaciously for larger families and group retreats.",
     price_per_night: 7000.0,
     max_guests: 6,
-    image_url: "/images/homestay-exterior.jpg",
+    image_url: "/images/homestay-exterior.webp",
     amenities: [
       "2 Bedrooms + Large Hall",
       "Guests Self Kitchen",
@@ -91,7 +91,7 @@ export const ROOMS = [
       "Deluxe Room – A.C. featuring climate-controlled comfort, plush double bedding, sitting chairs, and scenic foothill light.",
     price_per_night: 4000.0,
     max_guests: 2,
-    image_url: "/images/room-ac-deluxe.jpg",
+    image_url: "/images/room-ac-deluxe.webp",
     amenities: [
       "Split A.C.",
       "Deluxe Double Bed",
@@ -110,7 +110,7 @@ export const ROOMS = [
       "Classic Room – Non A.C. offering comfortable, budget-friendly double bedding and calm natural ventilation.",
     price_per_night: 3000.0,
     max_guests: 2,
-    image_url: "/images/suite-classic.jpg",
+    image_url: "/images/suite-classic.webp",
     amenities: [
       "Classic Non-A.C.",
       "Wooden Double Bed",
@@ -128,7 +128,7 @@ export const ROOMS = [
       "Basic Room – Non A.C. tailored for simple, clean, and economical private stays close to Ramnagar & Jim Corbett.",
     price_per_night: 2000.0,
     max_guests: 2,
-    image_url: "/images/suite-serene.jpg",
+    image_url: "/images/suite-serene.webp",
     amenities: [
       "Basic Non-A.C.",
       "Double Bed",
@@ -146,7 +146,7 @@ export const ROOMS = [
       "Individual single bed on sharing basis — ideal for solo travellers or guests who only want a clean single bed to sleep.",
     price_per_night: 800.0,
     max_guests: 1,
-    image_url: "/images/room-twin-sharing.jpg",
+    image_url: "/images/room-twin-sharing.webp",
     amenities: [
       "Single Bed Only (Per Bed)",
       "Fresh Linens & Pillow",
@@ -167,7 +167,7 @@ export const SERVICE_CATALOG = [
     price: 150,
     unit: "per person",
     perPerson: true,
-    image: "/images/swimming-pool.jpg",
+    image: "/images/swimming-pool.webp",
   },
   {
     id: "party_room",
@@ -176,7 +176,7 @@ export const SERVICE_CATALOG = [
     price: 3000,
     unit: "flat",
     perPerson: false,
-    image: "/images/event-party-hall.jpg",
+    image: "/images/event-party-hall.webp",
   },
   {
     id: "kitty_party",
@@ -185,7 +185,7 @@ export const SERVICE_CATALOG = [
     price: 3000,
     unit: "flat",
     perPerson: false,
-    image: "/images/dining-terrace.jpg",
+    image: "/images/dining-terrace.webp",
   },
   {
     id: "birthday",
@@ -194,7 +194,7 @@ export const SERVICE_CATALOG = [
     price: 2500,
     unit: "flat",
     perPerson: false,
-    image: "/images/event-party-hall.jpg",
+    image: "/images/event-party-hall.webp",
   },
   {
     id: "conference",
@@ -203,7 +203,7 @@ export const SERVICE_CATALOG = [
     price: 5000,
     unit: "flat",
     perPerson: false,
-    image: "/images/conference-room.jpg",
+    image: "/images/conference-room.webp",
   },
 ];
 
@@ -252,18 +252,23 @@ export const WEEKLY_MENU = [
   },
 ];
 
+export function normalizeLocalAssetUrl(url) {
+  if (!url || typeof url !== "string") return "";
+  return url.replace(/^(\/images\/[a-zA-Z0-9_-]+)\.jpg$/i, "$1.webp");
+}
+
 export function resolveRoomImage(room) {
-  const url = room?.image_url;
+  const url = normalizeLocalAssetUrl(room?.image_url);
   if (url && !url.includes("unsplash.com")) {
     return url;
   }
   const name = (room?.name || "").toLowerCase();
-  if (name.includes("2 bhk")) return "/images/homestay-exterior.jpg";
-  if (name.includes("1 bhk") || name.includes("family")) return "/images/suite-deluxe.jpg";
-  if (name.includes("without a.c")) return "/images/suite-classic.jpg";
-  if (name.includes("a.c")) return "/images/room-ac-deluxe.jpg";
-  if (name.includes("bed") || name.includes("sharing")) return "/images/room-twin-sharing.jpg";
-  return "/images/suite-serene.jpg";
+  if (name.includes("2 bhk")) return "/images/homestay-exterior.webp";
+  if (name.includes("1 bhk") || name.includes("family")) return "/images/suite-deluxe.webp";
+  if (name.includes("without a.c")) return "/images/suite-classic.webp";
+  if (name.includes("a.c")) return "/images/room-ac-deluxe.webp";
+  if (name.includes("bed") || name.includes("sharing")) return "/images/room-twin-sharing.webp";
+  return "/images/suite-serene.webp";
 }
 
 export function getSavedBookings() {
@@ -380,6 +385,7 @@ export async function fetchRooms(fallback = ROOMS) {
     if (error || !Array.isArray(data) || data.length === 0) return fallback;
     return data.map((r) => ({
       ...r,
+      image_url: normalizeLocalAssetUrl(r.image_url),
       price_per_night: Number(r.price_per_night),
       max_guests: Number(r.max_guests),
       amenities: Array.isArray(r.amenities) ? r.amenities : [],
@@ -400,6 +406,7 @@ export async function fetchServices(fallback = SERVICE_CATALOG) {
     if (error || !Array.isArray(data) || data.length === 0) return fallback;
     return data.map((s) => ({
       ...s,
+      image: normalizeLocalAssetUrl(s.image),
       price: Number(s.price),
       perPerson: Boolean(s.per_person),
     }));
@@ -1034,7 +1041,7 @@ export const ATTRACTIONS = [
     google_place_id: "",
     image_url:
       "https://commons.wikimedia.org/wiki/Special:FilePath/Kainchi_Dham_Nainital.jpg?width=1200",
-    fallback_image: "/images/homestay-exterior.jpg",
+    fallback_image: "/images/homestay-exterior.webp",
     highlights: ["Neem Karoli Baba Ashram", "Morning & Evening Aarti", "Scenic Mountain Valley Drive"],
     is_active: true,
     display_order: 1,
@@ -1053,7 +1060,7 @@ export const ATTRACTIONS = [
     google_place_id: "",
     image_url:
       "https://commons.wikimedia.org/wiki/Special:FilePath/Elephants_Grass_Sal_Dhikala_Corbett_Reserve_Dec2019_R16_02266.jpg?width=1200",
-    fallback_image: "/images/hotel-exterior.jpg",
+    fallback_image: "/images/hotel-exterior.webp",
     highlights: ["Jeep & Canter Safaris", "Bengal Tiger & Wild Elephants", "Permit Office at Ramnagar"],
     is_active: true,
     display_order: 2,
@@ -1072,7 +1079,7 @@ export const ATTRACTIONS = [
     google_place_id: "",
     image_url:
       "https://commons.wikimedia.org/wiki/Special:FilePath/Naini_Lake_Nainital.jpg?width=1200",
-    fallback_image: "/images/dining-terrace.jpg",
+    fallback_image: "/images/dining-terrace.webp",
     highlights: ["Lake Boating & Promenade", "Mall Road & Snow View", "Cool Hilltop Weather"],
     is_active: true,
     display_order: 3,
@@ -1091,7 +1098,7 @@ export const ATTRACTIONS = [
     google_place_id: "",
     image_url:
       "https://commons.wikimedia.org/wiki/Special:FilePath/Garjiya_Temple_sitting_atop_a_lone_hill._-_Ramnagar.jpg?width=1200",
-    fallback_image: "/images/suite-serene.jpg",
+    fallback_image: "/images/suite-serene.webp",
     highlights: ["Sacred Rock Shrine", "Kosi River Crossing", "Panoramic Valley Views"],
     is_active: true,
     display_order: 4,
@@ -1110,7 +1117,7 @@ export const ATTRACTIONS = [
     google_place_id: "",
     image_url:
       "https://commons.wikimedia.org/wiki/Special:FilePath/Corbett_Falls,_Uttarakhand_1.jpg?width=1200",
-    fallback_image: "/images/swimming-pool.jpg",
+    fallback_image: "/images/swimming-pool.webp",
     highlights: ["20-Meter Forest Cascade", "Short Easy Nature Trail", "Closest Scenic Stop (11 mins)"],
     is_active: true,
     display_order: 5,
@@ -1129,7 +1136,7 @@ export const ATTRACTIONS = [
     google_place_id: "",
     image_url:
       "https://commons.wikimedia.org/wiki/Special:FilePath/Corbett_House_at_Kaladhungi.png?width=1200",
-    fallback_image: "/images/courtyard-parking.jpg",
+    fallback_image: "/images/courtyard-parking.webp",
     highlights: ["Heritage Colonial Bungalow", "Corbett Conservation Archives", "Chhoti Haldwani Trail"],
     is_active: true,
     display_order: 6,
@@ -1188,7 +1195,7 @@ export async function fetchAttractions(fallback = ATTRACTIONS) {
       ...row,
       distance_km: Number(row.distance_km),
       duration_minutes: Number(row.duration_minutes),
-      fallback_image: "/images/homestay-exterior.jpg",
+      fallback_image: "/images/homestay-exterior.webp",
     }));
   } catch {
     return fallback;

@@ -23,6 +23,7 @@ import {
   fetchServices,
   fetchApprovedReviews,
 } from "../services/hotelService";
+import { trackEvent } from "../utils/analytics";
 import { Link, useRouter } from "../context/RouterContext";
 import { useCurrency } from "../context/CurrencyContext";
 import Hero from "../components/Hero";
@@ -87,28 +88,28 @@ export default function Home() {
       title: "Indoor Swimming Pool",
       subtitle: "₹150 / Person (On Demand)",
       desc: "Clean mosaic indoor swimming pool with shallow plunge area for families and guests.",
-      image: "/images/swimming-pool.jpg",
+      image: "/images/swimming-pool.webp",
       to: "/experiences?tab=grounds",
     },
     {
       title: "Guests Self Kitchen",
       subtitle: "Included in 1 & 2 BHK Suites",
       desc: "Modular kitchen counter, stove & purified water plus daily home-style menu options.",
-      image: "/images/hotel-kitchen.jpg",
+      image: "/images/hotel-kitchen.webp",
       to: "/dining",
     },
     {
       title: "Conference & Party Spaces",
       subtitle: "Conference · Party · Birthday",
       desc: "Private Conference Room (₹5,000), Party Room (₹3,000), and celebration setups.",
-      image: "/images/conference-room.jpg",
+      image: "/images/conference-room.webp",
       to: "/suites",
     },
     {
       title: "Parking & Visual Tour",
       subtitle: "Full Photo Portfolio",
       desc: "Gated brick-paved courtyard parking, rooms, weekly menu, and official rate cards.",
-      image: "/images/courtyard-parking.jpg",
+      image: "/images/courtyard-parking.webp",
       to: "/gallery",
     },
   ];
@@ -279,7 +280,7 @@ export default function Home() {
             <div className="col-lg-6">
               <div className="soneva-card h-100 d-flex flex-column">
                 <div className="soneva-media">
-                  <img src="/images/homestay-exterior.jpg" alt="Mulberry Homestay Corbett Gateway" loading="lazy" />
+                  <img src="/images/homestay-exterior.webp" alt="Mulberry Homestay Corbett Gateway" loading="lazy" />
                   <span className="soneva-tag">Corbett Safari Gateway</span>
                 </div>
                 <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
@@ -304,7 +305,7 @@ export default function Home() {
             <div className="col-lg-6">
               <div className="soneva-card h-100 d-flex flex-column">
                 <div className="soneva-media">
-                  <img src="/images/dining-terrace.jpg" alt="Fairy-Lit Veranda Dining Terrace" loading="lazy" />
+                  <img src="/images/dining-terrace.webp" alt="Fairy-Lit Veranda Dining Terrace" loading="lazy" />
                   <span className="soneva-tag">Home-Style Meals &amp; Self Kitchen</span>
                 </div>
                 <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
@@ -402,6 +403,12 @@ export default function Home() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-stone-outline"
+                onClick={() =>
+                  trackEvent("directions_click", {
+                    source_section: "home_cta",
+                    destination: "Mulberry Homestay",
+                  })
+                }
               >
                 <MapPin size={14} /> Google Maps
               </a>
@@ -413,6 +420,7 @@ export default function Home() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp-subtle"
+                onClick={() => trackEvent("whatsapp_click", { source_section: "home_cta" })}
               >
                 <MessageCircle size={14} /> Owner WhatsApp
               </a>

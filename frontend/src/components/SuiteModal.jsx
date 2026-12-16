@@ -18,8 +18,20 @@ export default function SuiteModal({ suite, onClose, onSelectSuite }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-surface" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close dialog">
+      <div
+        className="modal-surface"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="suite-modal-title"
+      >
+        <button
+          type="button"
+          autoFocus
+          className="modal-close-btn"
+          onClick={onClose}
+          aria-label={`Close ${suite.name} details`}
+        >
           <X size={17} />
         </button>
 
@@ -46,7 +58,7 @@ export default function SuiteModal({ suite, onClose, onSelectSuite }) {
 
           <div className="col-lg-6 p-4 p-md-5">
             <span className="eyebrow-label">Mulberry Private Reserve</span>
-            <h2 className="font-serif fs-1 text-ink mb-2">{suite.name}</h2>
+            <h2 id="suite-modal-title" className="font-serif fs-1 text-ink mb-2">{suite.name}</h2>
             <p className="text-secondary-stone small mb-4">{suite.description}</p>
 
             <div className="d-flex flex-wrap gap-3 pb-3 mb-4 border-bottom small text-secondary-stone" style={{ borderColor: "var(--line)" }}>

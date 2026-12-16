@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Send, Sparkles, MessageCircle, ArrowRight, RotateCcw, ChevronDown, Phone, MapPin, Navigation } from "lucide-react";
 import { askConcierge, isLiveAiEnabled, getOwnerWhatsappNumber, HOTEL_INFO } from "../services/hotelService";
+import { trackEvent } from "../utils/analytics";
 import { useCurrency } from "../context/CurrencyContext";
 import { useRouter } from "../context/RouterContext";
 import PageHeader from "../components/PageHeader";
@@ -196,14 +197,23 @@ export default function ConciergePage() {
                     handleSend();
                   }}
                 >
+                  <label htmlFor="concierge-page-input" className="visually-hidden">
+                    Ask Mulberry Concierge
+                  </label>
                   <input
+                    id="concierge-page-input"
                     type="text"
                     className="clean-input flex-grow-1"
                     placeholder="Ask about suites, guests, nights, safaris..."
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                   />
-                  <button type="submit" className="btn-espresso px-3" disabled={!input.trim() || loading}>
+                  <button
+                    type="submit"
+                    className="btn-espresso px-3"
+                    aria-label="Send message"
+                    disabled={!input.trim() || loading}
+                  >
                     <Send size={14} />
                   </button>
                 </form>
@@ -235,6 +245,7 @@ export default function ConciergePage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-whatsapp-subtle w-100"
+                    onClick={() => trackEvent("whatsapp_click", { source_section: "concierge_page" })}
                   >
                     <MessageCircle size={14} /> Message Owner on WhatsApp
                   </a>
@@ -243,6 +254,12 @@ export default function ConciergePage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-stone-outline w-100 justify-content-center"
+                    onClick={() =>
+                      trackEvent("directions_click", {
+                        source_section: "concierge_page",
+                        destination: "Mulberry Homestay",
+                      })
+                    }
                   >
                     <Navigation size={14} /> Get Directions on Google Maps
                   </a>

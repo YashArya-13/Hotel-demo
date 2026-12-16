@@ -4,6 +4,9 @@ import { RouterProvider, useRouter } from "./context/RouterContext";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ConciergeWidget from "./components/ConciergeWidget";
+import SEO from "./components/SEO";
+import { ROUTE_SEO } from "./config/seoConfig";
+import { initAnalytics } from "./utils/analytics";
 import Home from "./pages/Home";
 
 const SuitesPage = lazy(() => import("./pages/SuitesPage"));
@@ -53,6 +56,10 @@ function AppShell() {
   const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
+    initAnalytics();
+  }, []);
+
+  useEffect(() => {
     const onScroll = () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
@@ -89,13 +96,20 @@ function AppShell() {
 
   return (
     <div className="d-flex flex-column min-vh-100">
+      <a href="#main-content" className="skip-to-content">
+        Skip to main content
+      </a>
+      <SEO
+        pathname={pathname}
+        noindex={pathname === "/admin" || (pathname !== "/" && !ROUTE_SEO[pathname])}
+      />
       <div className="scroll-progress-track" aria-hidden="true">
         <div className="scroll-progress-fill" style={{ width: `${scrollProgress}%` }}></div>
       </div>
 
       <Navbar onOpenAiChat={() => setIsAiChatOpen(true)} />
 
-      <main className="flex-grow-1">
+      <main id="main-content" tabIndex={-1} className="flex-grow-1">
         <Suspense
           fallback={
             <div className="section-pad text-center bg-linen text-muted-stone small">

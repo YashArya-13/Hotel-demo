@@ -17,30 +17,33 @@ export default function EstateStory() {
               <div className="col-12">
                 <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
                   <img
-                    src="/images/homestay-exterior.jpg"
-                    alt="Mulberry Homestay Sunset Facade and Terraced Garden"
+                    src="/images/homestay-exterior.webp"
+                    alt="Mulberry Homestay exterior and terraced lawn in Bailpokhra, Ramnagar"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </div>
               <div className="col-6">
                 <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "4 / 3" }}>
                   <img
-                    src="/images/swimming-pool.jpg"
-                    alt="Mulberry Homestay Indoor Swimming Pool"
+                    src="/images/swimming-pool.webp"
+                    alt="Mulberry Homestay indoor swimming pool in Bailpokhra"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </div>
               <div className="col-6">
                 <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "4 / 3" }}>
                   <img
-                    src="/images/dining-terrace.jpg"
-                    alt="Veranda Turf Dining Terrace"
+                    src="/images/dining-terrace.webp"
+                    alt="Fairy-lit veranda dining terrace at Mulberry Homestay"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </div>

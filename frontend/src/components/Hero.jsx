@@ -36,7 +36,16 @@ export default function Hero({ rooms }) {
 
   return (
     <section className="hero-canvas" id="home">
-      <div className="hero-photo" aria-hidden="true"></div>
+      <img
+        src="/images/homestay-exterior.webp"
+        alt="Mulberry Homestay exterior facade and terraced green lawn in Bailpokhra, Ramnagar near Jim Corbett National Park"
+        className="hero-photo"
+        width="1600"
+        height="900"
+        fetchPriority="high"
+        decoding="sync"
+        loading="eager"
+      />
       <div className="hero-gradient" aria-hidden="true"></div>
 
       <div className="container hero-inner">
@@ -70,10 +79,11 @@ export default function Hero({ rooms }) {
           <div className="row g-2 align-items-center">
             <div className="col-12 col-sm-6 col-lg-3 hero-dock-sep">
               <div className="hero-dock-field">
-                <label>
-                  <Calendar size={12} /> Check-In
+                <label htmlFor="hero-check-in">
+                  <Calendar size={12} aria-hidden="true" /> Check-In
                 </label>
                 <input
+                  id="hero-check-in"
                   type="date"
                   min={today}
                   value={checkIn}
@@ -85,10 +95,11 @@ export default function Hero({ rooms }) {
 
             <div className="col-12 col-sm-6 col-lg-3 hero-dock-sep">
               <div className="hero-dock-field">
-                <label>
-                  <Calendar size={12} /> Check-Out
+                <label htmlFor="hero-check-out">
+                  <Calendar size={12} aria-hidden="true" /> Check-Out
                 </label>
                 <input
+                  id="hero-check-out"
                   type="date"
                   min={checkIn || today}
                   value={checkOut}
@@ -100,10 +111,10 @@ export default function Hero({ rooms }) {
 
             <div className="col-12 col-sm-6 col-lg-3 hero-dock-sep">
               <div className="hero-dock-field">
-                <label>
-                  <BedDouble size={12} /> Sanctuary Suite
+                <label htmlFor="hero-room-tier">
+                  <BedDouble size={12} aria-hidden="true" /> Sanctuary Suite
                 </label>
-                <select value={selectedRoom} onChange={(e) => setSelectedRoom(e.target.value)}>
+                <select id="hero-room-tier" value={selectedRoom} onChange={(e) => setSelectedRoom(e.target.value)}>
                   <option value="">All Suites &amp; Villas</option>
                   {rooms.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -117,10 +128,10 @@ export default function Hero({ rooms }) {
             <div className="col-12 col-sm-6 col-lg-3">
               <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
                 <div className="hero-dock-field flex-grow-1">
-                  <label>
-                    <Users size={12} /> Guests
+                  <label htmlFor="hero-guests">
+                    <Users size={12} aria-hidden="true" /> Guests
                   </label>
-                  <select value={guests} onChange={(e) => setGuests(e.target.value)}>
+                  <select id="hero-guests" value={guests} onChange={(e) => setGuests(e.target.value)}>
                     {[1, 2, 3, 4, 5, 6].map((n) => (
                       <option key={n} value={n}>
                         {n} {n === 1 ? "Guest" : "Guests"}

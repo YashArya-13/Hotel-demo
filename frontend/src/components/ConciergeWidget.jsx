@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { MessageCircle, Phone, Calendar, X, ChevronUp, Sparkles, Compass, Bot } from "lucide-react";
 import { getOwnerWhatsappNumber } from "../services/hotelService";
 import { useRouter } from "../context/RouterContext";
@@ -8,6 +8,15 @@ export default function ConciergeWidget({ onOpenAiChat }) {
   const { navigate } = useRouter();
   const whatsappNum = getOwnerWhatsappNumber();
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   const go = (path) => {
     setOpen(false);
     navigate(path);
@@ -16,7 +25,7 @@ export default function ConciergeWidget({ onOpenAiChat }) {
   return (
     <aside className="concierge-float" aria-label="Concierge Quick Actions">
       {open && (
-        <div className="concierge-popover">
+        <div id="concierge-quick-menu" className="concierge-popover">
           <div className="d-flex justify-content-between align-items-center p-3 border-bottom bg-linen" style={{ borderColor: "var(--line)" }}>
             <div>
               <div className="x-small fw-semibold text-ink tracking-wide">CONCIERGE</div>
@@ -97,6 +106,8 @@ export default function ConciergeWidget({ onOpenAiChat }) {
         className="concierge-pill-btn"
         onClick={() => setOpen(!open)}
         aria-label="Toggle Concierge Menu"
+        aria-expanded={open}
+        aria-controls="concierge-quick-menu"
       >
         <Sparkles size={13} />
         <span>Concierge</span>

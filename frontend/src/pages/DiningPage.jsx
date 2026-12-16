@@ -23,7 +23,7 @@ export default function DiningPage() {
       description:
         "Covered outdoor wooden seating over green turf lit with warm string lights — ideal for breakfast, afternoon tea, and family dinners.",
       timing: "Breakfast · Lunch · Dinner Daily",
-      image: "/images/dining-terrace.jpg",
+      image: "/images/dining-terrace.webp",
       icon: Utensils,
     },
     {
@@ -32,7 +32,7 @@ export default function DiningPage() {
       description:
         "Equipped with granite prep counters, 3-burner stove, water purifier, and storage — included inside our Family 1 BHK & 2 BHK stays.",
       timing: "24/7 Self-Prep for Family BHK Guests",
-      image: "/images/hotel-kitchen.jpg",
+      image: "/images/hotel-kitchen.webp",
       icon: ChefHat,
     },
     {
@@ -41,7 +41,7 @@ export default function DiningPage() {
       description:
         "Spacious indoor dining & gathering hall available for group meals, birthday celebrations, kitty parties, and team retreats.",
       timing: "By Advance Booking",
-      image: "/images/event-party-hall.jpg",
+      image: "/images/event-party-hall.webp",
       icon: Flame,
     },
   ];

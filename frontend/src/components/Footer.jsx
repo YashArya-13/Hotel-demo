@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { MapPin, Phone, MessageCircle, Mail, Check, Shield, ExternalLink } from "lucide-react";
 import { getOwnerWhatsappNumber, subscribeNewsletter, HOTEL_INFO } from "../services/hotelService";
+import { trackEvent } from "../utils/analytics";
 import { Link } from "../context/RouterContext";
 
 export default function Footer() {
@@ -46,7 +47,11 @@ export default function Footer() {
             ) : (
               <div>
                 <form className="d-flex gap-2" onSubmit={handleJoin}>
+                  <label htmlFor="footer-newsletter-email" className="visually-hidden">
+                    Email for seasonal offers
+                  </label>
                   <input
+                    id="footer-newsletter-email"
                     type="email"
                     required
                     disabled={subscribing}
@@ -109,6 +114,12 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-item d-inline-flex align-items-start gap-2"
+                onClick={() =>
+                  trackEvent("directions_click", {
+                    source_section: "footer_address",
+                    destination: "Mulberry Homestay",
+                  })
+                }
               >
                 <MapPin size={14} className="flex-shrink-0 mt-1" />
                 <span>Bailpokhra, Ramnagar, Uttarakhand 244715</span>
@@ -118,10 +129,20 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-item d-inline-flex align-items-center gap-2 text-white"
+                onClick={() =>
+                  trackEvent("directions_click", {
+                    source_section: "footer_maps_cta",
+                    destination: "Mulberry Homestay",
+                  })
+                }
               >
                 <ExternalLink size={13} /> Open Location on Google Maps
               </a>
-              <a href="tel:+919410984384" className="footer-item d-inline-flex align-items-center gap-2">
+              <a
+                href="tel:+919410984384"
+                className="footer-item d-inline-flex align-items-center gap-2"
+                onClick={() => trackEvent("phone_call_click", { source_section: "footer" })}
+              >
                 <Phone size={14} /> +91 94109 84384
               </a>
               <a
@@ -129,6 +150,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-item d-inline-flex align-items-center gap-2"
+                onClick={() => trackEvent("whatsapp_click", { source_section: "footer" })}
               >
                 <MessageCircle size={14} /> WhatsApp Concierge
               </a>

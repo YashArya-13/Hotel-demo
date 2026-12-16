@@ -655,8 +655,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
               </div>
               <form onSubmit={handleSignIn} className="d-flex flex-column gap-3">
                 <div>
-                  <label className="clean-label">Staff Email</label>
+                  <label htmlFor="admin-login-email" className="clean-label">Staff Email</label>
                   <input
+                    id="admin-login-email"
                     type="email"
                     required
                     className="clean-input"
@@ -666,8 +667,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                   />
                 </div>
                 <div>
-                  <label className="clean-label">Password</label>
+                  <label htmlFor="admin-login-password" className="clean-label">Password</label>
                   <input
+                    id="admin-login-password"
                     type="password"
                     required
                     className="clean-input"
@@ -823,7 +825,11 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
             <div className="p-4 rounded border bg-paper" style={{ borderColor: "var(--line)" }}>
               <div className="row g-2 mb-4 align-items-center">
                 <div className="col-md-5">
+                  <label htmlFor="admin-booking-search" className="visually-hidden">
+                    Search reservations
+                  </label>
                   <input
+                    id="admin-booking-search"
                     type="text"
                     className="clean-input"
                     placeholder="Search reference, guest name, phone, email..."
@@ -920,6 +926,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                                 <span className="x-small text-muted-stone">Services Only (No Room)</span>
                               ) : (
                                 <select
+                                  aria-label={`Assign room for booking ${b.reference}`}
                                   className="clean-select py-1 px-2 x-small"
                                   value={roomDrafts[b.id] || ""}
                                   disabled={b.status === "Completed" || b.status === "Cancelled"}
@@ -1541,19 +1548,32 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
         <div
           className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
           style={{ background: "rgba(18, 22, 18, 0.72)", zIndex: 1080 }}
+          onClick={() => setPaymentModalBooking(null)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setPaymentModalBooking(null);
+          }}
         >
-          <div className="p-4 rounded bg-paper border w-100" style={{ maxWidth: "440px" }}>
-            <h4 className="font-serif text-ink mb-1">Record Payment</h4>
+          <div
+            className="p-4 rounded bg-paper border w-100"
+            style={{ maxWidth: "440px" }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="payment-modal-title" className="font-serif text-ink mb-1">Record Payment</h3>
             <p className="x-small text-muted-stone mb-3">
               {paymentModalBooking.reference} · {paymentModalBooking.guest_name}
             </p>
             <form onSubmit={handleSavePayment} className="d-flex flex-column gap-3">
               <div>
-                <label className="clean-label">Amount (INR)</label>
+                <label htmlFor="admin-pay-amount" className="clean-label">Amount (INR)</label>
                 <input
+                  id="admin-pay-amount"
                   type="number"
                   step="0.01"
                   required
+                  autoFocus
                   className="clean-input"
                   value={paymentForm.amount}
                   onChange={(e) => setPaymentForm((p) => ({ ...p, amount: e.target.value }))}
@@ -1561,8 +1581,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
               </div>
               <div className="row g-2">
                 <div className="col-6">
-                  <label className="clean-label">Method</label>
+                  <label htmlFor="admin-pay-method" className="clean-label">Method</label>
                   <select
+                    id="admin-pay-method"
                     className="clean-select"
                     value={paymentForm.payment_method}
                     onChange={(e) =>
@@ -1577,8 +1598,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                   </select>
                 </div>
                 <div className="col-6">
-                  <label className="clean-label">Status</label>
+                  <label htmlFor="admin-pay-status" className="clean-label">Status</label>
                   <select
+                    id="admin-pay-status"
                     className="clean-select"
                     value={paymentForm.status}
                     onChange={(e) => setPaymentForm((p) => ({ ...p, status: e.target.value }))}
@@ -1592,8 +1614,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                 </div>
               </div>
               <div>
-                <label className="clean-label">Transaction Reference (Optional)</label>
+                <label htmlFor="admin-pay-ref" className="clean-label">Transaction Reference (Optional)</label>
                 <input
+                  id="admin-pay-ref"
                   type="text"
                   className="clean-input"
                   placeholder="UPI / UTR / Receipt no."

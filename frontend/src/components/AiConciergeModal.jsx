@@ -92,13 +92,19 @@ export default function AiConciergeModal({ isOpen, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="chat-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <div
+        className="chat-panel"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ai-concierge-title"
+      >
         <div className="d-flex justify-content-between align-items-center p-3 px-4 border-bottom bg-paper" style={{ borderColor: "var(--line)" }}>
           <div>
-            <div className="small fw-semibold text-ink tracking-wide d-flex align-items-center gap-2">
-              <Sparkles size={14} className="text-accent" />
+            <h2 id="ai-concierge-title" className="small fw-semibold text-ink tracking-wide d-flex align-items-center gap-2 mb-0">
+              <Sparkles size={14} className="text-accent" aria-hidden="true" />
               <span>MULBERRY AI CONCIERGE</span>
-            </div>
+            </h2>
             <div className="x-small text-muted-stone">
               {engineSource === "gemini" ? "Live Gemini AI · Ramnagar" : "Smart Sanctuary Concierge · Ramnagar"}
             </div>
@@ -189,14 +195,24 @@ export default function AiConciergeModal({ isOpen, onClose }) {
             handleSend();
           }}
         >
+          <label htmlFor="ai-modal-input" className="visually-hidden">
+            Ask Mulberry AI Concierge
+          </label>
           <input
+            id="ai-modal-input"
             type="text"
             className="clean-input flex-grow-1"
             placeholder="Ask about suites, guests, nights, safaris..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            autoFocus
           />
-          <button type="submit" className="btn-espresso px-3" disabled={!input.trim() || loading}>
+          <button
+            type="submit"
+            className="btn-espresso px-3"
+            aria-label="Send message"
+            disabled={!input.trim() || loading}
+          >
             <Send size={14} />
           </button>
         </form>

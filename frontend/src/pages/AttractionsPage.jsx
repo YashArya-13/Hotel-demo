@@ -20,6 +20,7 @@ import {
   buildAttractionMapEmbedUrl,
   buildSightseeingWhatsappUrl,
 } from "../services/hotelService";
+import { trackEvent } from "../utils/analytics";
 import { Link } from "../context/RouterContext";
 import PageHeader from "../components/PageHeader";
 
@@ -70,7 +71,7 @@ export default function AttractionsPage() {
   const handleImageError = (e, fallbackSrc) => {
     if (e.currentTarget.dataset.fallbackApplied) return;
     e.currentTarget.dataset.fallbackApplied = "1";
-    e.currentTarget.src = fallbackSrc || "/images/homestay-exterior.jpg";
+    e.currentTarget.src = fallbackSrc || "/images/homestay-exterior.webp";
   };
 
   const mapEmbedUrl = previewOriginPin
@@ -209,6 +210,12 @@ export default function AttractionsPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-espresso w-100"
+                      onClick={() =>
+                        trackEvent("directions_click", {
+                          source_section: "attractions_map",
+                          destination: "Mulberry Homestay",
+                        })
+                      }
                     >
                       <Navigation size={14} /> Open Homestay Pin in Google Maps
                     </a>
@@ -219,6 +226,13 @@ export default function AttractionsPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-espresso w-100"
+                        onClick={() =>
+                          trackEvent("directions_click", {
+                            source_section: "attractions_map",
+                            destination: selectedMapSpot.name,
+                            category: selectedMapSpot.category,
+                          })
+                        }
                       >
                         <Navigation size={14} /> Get Directions from Homestay
                       </a>
@@ -231,6 +245,12 @@ export default function AttractionsPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-whatsapp-subtle w-100"
+                    onClick={() =>
+                      trackEvent("whatsapp_click", {
+                        source_section: "attractions_map",
+                        destination: previewOriginPin ? "general" : selectedMapSpot?.name || "",
+                      })
+                    }
                   >
                     <MessageCircle size={14} /> WhatsApp Sightseeing Assistance
                   </a>
@@ -260,13 +280,12 @@ export default function AttractionsPage() {
           </div>
 
           {/* Category Filter Pills */}
-          <div className="d-flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Filter attractions by category">
+          <div className="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filter attractions by category">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
-                role="tab"
-                aria-selected={activeCategory === cat}
+                aria-pressed={activeCategory === cat}
                 className={`pill-tab ${activeCategory === cat ? "active" : ""}`}
                 onClick={() => setActiveCategory(cat)}
               >
@@ -283,8 +302,9 @@ export default function AttractionsPage() {
                   <div className="soneva-media">
                     <img
                       src={item.image_url}
-                      alt={`${item.name} near Mulberry Homestay`}
+                      alt={`${item.name} — nearby attraction from Mulberry Homestay Ramnagar`}
                       loading="lazy"
+                      decoding="async"
                       onError={(e) => handleImageError(e, item.fallback_image)}
                     />
                     <span className="soneva-tag">{item.category}</span>
@@ -315,6 +335,13 @@ export default function AttractionsPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn-espresso flex-grow-1 py-2 px-3"
+                        onClick={() =>
+                          trackEvent("directions_click", {
+                            source_section: "attractions_card",
+                            destination: item.name,
+                            category: item.category,
+                          })
+                        }
                       >
                         <Navigation size={13} /> Get Directions
                       </a>
@@ -355,6 +382,9 @@ export default function AttractionsPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp-subtle"
+                onClick={() =>
+                  trackEvent("whatsapp_click", { source_section: "attractions_banner" })
+                }
               >
                 <MessageCircle size={14} /> WhatsApp Sightseeing Desk
               </a>
@@ -372,7 +402,7 @@ export default function AttractionsPage() {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label={exploreItem.name}
+            aria-labelledby="explore-attraction-title"
           >
             <div className="position-relative" style={{ aspectRatio: "16 / 9", overflow: "hidden" }}>
               <img
@@ -383,9 +413,10 @@ export default function AttractionsPage() {
               />
               <button
                 type="button"
+                autoFocus
                 className="btn btn-light btn-sm rounded-circle position-absolute top-0 end-0 m-3 d-flex align-items-center justify-content-center"
                 style={{ width: "36px", height: "36px" }}
-                aria-label="Close modal"
+                aria-label={`Close ${exploreItem.name} details`}
                 onClick={() => setExploreItem(null)}
               >
                 <X size={16} />
@@ -403,7 +434,7 @@ export default function AttractionsPage() {
                 </span>
               </div>
 
-              <h3 className="font-serif fs-2 text-ink mb-2">{exploreItem.name}</h3>
+              <h3 id="explore-attraction-title" className="font-serif fs-2 text-ink mb-2">{exploreItem.name}</h3>
               <p className="text-secondary-stone small mb-4">{exploreItem.description}</p>
 
               <div

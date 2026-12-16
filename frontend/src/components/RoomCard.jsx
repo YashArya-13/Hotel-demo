@@ -11,8 +11,9 @@ export default function RoomCard({ room, onEnquire, onViewDetails }) {
       <div className="soneva-media">
         <img
           src={resolveRoomImage(room)}
-          alt={room.name}
+          alt={`${room.name} (${room.size}) at Mulberry Homestay Ramnagar`}
           loading="lazy"
+          decoding="async"
           style={{ objectPosition: "center 60%" }}
         />
         <span className="soneva-tag">{room.category || "Room"}</span>
