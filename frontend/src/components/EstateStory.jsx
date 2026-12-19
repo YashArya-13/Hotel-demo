@@ -1,4 +1,5 @@
 import React from "react";
+import { getCardImageProps } from "../utils/responsiveImage";
 
 export default function EstateStory() {
   const highlights = [
@@ -17,8 +18,13 @@ export default function EstateStory() {
               <div className="col-12">
                 <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "16 / 10" }}>
                   <img
-                    src="/images/homestay-exterior.webp"
+                    {...getCardImageProps(
+                      "/images/homestay-exterior.webp",
+                      "(max-width: 991px) 92vw, 540px"
+                    )}
                     alt="Mulberry Homestay exterior and terraced lawn in Bailpokhra, Ramnagar"
+                    width="1600"
+                    height="899"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
                     decoding="async"
@@ -28,8 +34,13 @@ export default function EstateStory() {
               <div className="col-6">
                 <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "4 / 3" }}>
                   <img
-                    src="/images/swimming-pool.webp"
+                    {...getCardImageProps(
+                      "/images/swimming-pool.webp",
+                      "(max-width: 991px) 45vw, 260px"
+                    )}
                     alt="Mulberry Homestay indoor swimming pool in Bailpokhra"
+                    width="1024"
+                    height="767"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
                     decoding="async"
@@ -39,8 +50,13 @@ export default function EstateStory() {
               <div className="col-6">
                 <div className="rounded overflow-hidden border" style={{ borderColor: "var(--line)", aspectRatio: "4 / 3" }}>
                   <img
-                    src="/images/dining-terrace.webp"
+                    {...getCardImageProps(
+                      "/images/dining-terrace.webp",
+                      "(max-width: 991px) 45vw, 260px"
+                    )}
                     alt="Fairy-lit veranda dining terrace at Mulberry Homestay"
+                    width="1024"
+                    height="767"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                     loading="lazy"
                     decoding="async"

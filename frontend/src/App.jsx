@@ -6,6 +6,7 @@ import Footer from "./components/Footer";
 import ConciergeWidget from "./components/ConciergeWidget";
 import SEO from "./components/SEO";
 import { ROUTE_SEO } from "./config/seoConfig";
+import { getGuideBySlug } from "./data/travelGuides";
 import { initAnalytics } from "./utils/analytics";
 import Home from "./pages/Home";
 
@@ -17,6 +18,8 @@ const GalleryPage = lazy(() => import("./pages/GalleryPage"));
 const ReservePage = lazy(() => import("./pages/ReservePage"));
 const ConciergePage = lazy(() => import("./pages/ConciergePage"));
 const FeedbackPage = lazy(() => import("./pages/FeedbackPage"));
+const GuidePage = lazy(() => import("./pages/GuidePage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const AiConciergeModal = lazy(() => import("./components/AiConciergeModal"));
 
@@ -71,7 +74,23 @@ function AppShell() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [pathname]);
 
+  const guideSlug = pathname.startsWith("/guide/")
+    ? pathname.slice("/guide/".length)
+    : "";
+  const matchedGuide = guideSlug ? getGuideBySlug(guideSlug) : null;
+  const isKnownIndexable =
+    pathname === "/" ||
+    pathname === "/guide" ||
+    Boolean(matchedGuide) ||
+    Boolean(ROUTE_SEO[pathname]?.indexable);
+
   const renderPage = () => {
+    if (pathname === "/guide") {
+      return <GuidePage />;
+    }
+    if (matchedGuide) {
+      return <GuidePage slug={matchedGuide.slug} />;
+    }
     switch (pathname) {
       case "/suites":
         return <SuitesPage />;
@@ -92,8 +111,9 @@ function AppShell() {
       case "/admin":
         return <AdminPage />;
       case "/":
-      default:
         return <Home />;
+      default:
+        return <NotFoundPage pathname={pathname} />;
     }
   };
 
@@ -104,7 +124,7 @@ function AppShell() {
       </a>
       <SEO
         pathname={pathname}
-        noindex={pathname === "/admin" || (pathname !== "/" && !ROUTE_SEO[pathname])}
+        noindex={pathname === "/admin" || !isKnownIndexable}
       />
       <div className="scroll-progress-track" aria-hidden="true">
         <div className="scroll-progress-fill" style={{ width: `${scrollProgress}%` }}></div>

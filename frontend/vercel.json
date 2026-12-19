@@ -65,6 +65,21 @@
       ]
     },
     {
+      "source": "/404",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        { "type": "host", "value": ".*\\.vercel\\.app" }
+      ],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
@@ -81,10 +96,14 @@
       ]
     }
   ],
-  "rewrites": [
+  "redirects": [
     {
-      "source": "/((?!api/|assets/|images/|\\.well-known/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|logo\\.svg$|favicon\\.ico$|.*\\.[a-zA-Z0-9]+$).*)",
-      "destination": "/index.html"
+      "source": "/:path*",
+      "has": [
+        { "type": "host", "value": "mulberrycorbetthomestay.com" }
+      ],
+      "destination": "https://www.mulberrycorbetthomestay.com/:path*",
+      "permanent": true
     }
   ]
 }

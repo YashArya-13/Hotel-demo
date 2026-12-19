@@ -30,6 +30,8 @@ import EstateStory from "../components/EstateStory";
 import RoomCard from "../components/RoomCard";
 import SuiteModal from "../components/SuiteModal";
 import GuestReviewsSection from "../components/GuestReviewsSection";
+import { TRAVEL_GUIDES } from "../data/travelGuides";
+import { getCardImageProps } from "../utils/responsiveImage";
 
 export default function Home() {
   const { navigate } = useRouter();
@@ -195,7 +197,12 @@ export default function Home() {
               <div key={svc.id} className="col-md-6 col-lg-4">
                 <article className="soneva-card h-100 d-flex flex-column">
                   <div className="soneva-media">
-                    <img src={svc.image} alt={svc.name} loading="lazy" />
+                    <img
+                      {...getCardImageProps(svc.image)}
+                      alt={`${svc.name} facility at Mulberry Homestays in Bailpokhra, Ramnagar`}
+                      loading="lazy"
+                      decoding="async"
+                    />
                     <span className="soneva-tag">Homestay Service</span>
                     <div className="soneva-rate-chip">
                       {formatPrice(svc.price)}{" "}
@@ -250,7 +257,15 @@ export default function Home() {
             <div className="col-lg-6">
               <div className="soneva-card h-100 d-flex flex-column">
                 <div className="soneva-media">
-                  <img src="/images/homestay-exterior.webp" alt="Mulberry Homestay Corbett Gateway" loading="lazy" />
+                  <img
+                    {...getCardImageProps(
+                      "/images/homestay-exterior.webp",
+                      "(max-width: 991px) 92vw, 540px"
+                    )}
+                    alt="Mulberry Homestay Corbett Gateway"
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span className="soneva-tag">Corbett Safari Gateway</span>
                 </div>
                 <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
@@ -275,7 +290,15 @@ export default function Home() {
             <div className="col-lg-6">
               <div className="soneva-card h-100 d-flex flex-column">
                 <div className="soneva-media">
-                  <img src="/images/dining-terrace.webp" alt="Fairy-Lit Veranda Dining Terrace" loading="lazy" />
+                  <img
+                    {...getCardImageProps(
+                      "/images/dining-terrace.webp",
+                      "(max-width: 991px) 92vw, 540px"
+                    )}
+                    alt="Fairy-Lit Veranda Dining Terrace"
+                    loading="lazy"
+                    decoding="async"
+                  />
                   <span className="soneva-tag">Home-Style Meals &amp; Self Kitchen</span>
                 </div>
                 <div className="p-4 p-md-5 d-flex flex-column flex-grow-1 justify-content-between">
@@ -322,7 +345,15 @@ export default function Home() {
               <div key={item.to + item.title} className="col-md-6 col-lg-3">
                 <Link to={item.to} className="soneva-card h-100 d-flex flex-column text-decoration-none">
                   <div className="soneva-media">
-                    <img src={item.image} alt={item.title} loading="lazy" />
+                    <img
+                      {...getCardImageProps(
+                        item.image,
+                        "(max-width: 767px) 92vw, (max-width: 991px) 46vw, 310px"
+                      )}
+                      alt={`${item.title} at Mulberry Homestays Bailpokhra, Ramnagar`}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </div>
                   <div className="p-4 d-flex flex-column flex-grow-1 justify-content-between">
                     <div>
@@ -341,12 +372,60 @@ export default function Home() {
 
           <GuestReviewsSection />
 
+          {/* Local Travel Guide Strip */}
+          <div className="py-5 mb-5 border-bottom" style={{ borderColor: "var(--line)" }}>
+            <div className="row align-items-end mb-4">
+              <div className="col-lg-8">
+                <span className="eyebrow-label">Local Insights</span>
+                <h2 className="editorial-heading">
+                  Ramnagar &amp; Jim Corbett <em>Travel Guides.</em>
+                </h2>
+              </div>
+              <div className="col-lg-4 text-lg-end mt-2 mt-lg-0">
+                <Link to="/guide" className="btn-stone-outline">
+                  Read All Guides <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+
+            <div className="row g-4">
+              {TRAVEL_GUIDES.slice(0, 3).map((post) => (
+                <div key={post.slug} className="col-md-4">
+                  <Link
+                    to={`/guide/${post.slug}`}
+                    className="soneva-card h-100 d-flex flex-column text-decoration-none"
+                  >
+                    <div className="soneva-media">
+                      <img
+                        {...getCardImageProps(post.image)}
+                        alt={post.imageAlt}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className="soneva-tag">{post.category}</span>
+                    </div>
+                    <div className="p-4 d-flex flex-column flex-grow-1 justify-content-between">
+                      <div>
+                        <div className="x-small text-muted-stone mb-1">{post.readingTime}</div>
+                        <h3 className="font-serif fs-5 text-ink mb-2">{post.title}</h3>
+                        <p className="x-small text-secondary-stone mb-3">{post.excerpt}</p>
+                      </div>
+                      <span className="x-small fw-bold text-accent d-inline-flex align-items-center gap-1">
+                        Read Guide <ArrowRight size={13} />
+                      </span>
+                    </div>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="p-4 p-md-5 rounded border bg-paper d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4" style={{ borderColor: "var(--line)" }}>
             <div>
               <span className="eyebrow-label mb-1">Direct Reservation Desk</span>
-              <h3 className="font-serif fs-2 text-ink mb-1">
+              <h2 className="font-serif fs-2 text-ink mb-1">
                 Book Rooms &amp; Homestay Services Directly
-              </h3>
+              </h2>
               <p className="small text-secondary-stone mb-0">
                 Download your branded reservation PDF (rooms from {formatPrice(800)}/night), email confirmation, and send full details directly to the owner&apos;s WhatsApp.
               </p>

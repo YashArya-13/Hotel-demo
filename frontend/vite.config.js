@@ -1,5 +1,7 @@
+import path from "node:path";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+import purgecss from "@fullhuman/postcss-purgecss";
 
 /**
  * Enables local `/api/invoice-delivery` and `/api/send-booking-pdf` testing
@@ -96,8 +98,62 @@ function localVercelApiPlugin() {
   };
 }
 
-export default defineConfig({
+const ROOT_POSIX = process.cwd().replace(/\\/g, "/");
+
+export default defineConfig(({ command }) => ({
   plugins: [react(), localVercelApiPlugin()],
+  css:
+    command === "build"
+      ? {
+          postcss: {
+            plugins: [
+              purgecss({
+                content: [
+                  `${ROOT_POSIX}/index.html`,
+                  `${ROOT_POSIX}/src/**/*.jsx`,
+                  `${ROOT_POSIX}/src/**/*.js`,
+                ],
+                defaultExtractor: (content) => content.match(/[A-Za-z0-9_-]+/g) || [],
+                safelist: {
+                  standard: [
+                    "show",
+                    "active",
+                    "scrolled",
+                    "selected",
+                    "featured",
+                    "collapse",
+                    "collapsing",
+                    "mobile-drawer",
+                    "visually-hidden",
+                    "is-invalid",
+                    "fade",
+                  ],
+                  deep: [
+                    /^bg-warning-subtle$/,
+                    /^text-warning-emphasis$/,
+                    /^border-warning-subtle$/,
+                    /^bg-success-subtle$/,
+                    /^text-success-emphasis$/,
+                    /^border-success-subtle$/,
+                    /^bg-primary-subtle$/,
+                    /^text-primary-emphasis$/,
+                    /^border-primary-subtle$/,
+                    /^bg-secondary-subtle$/,
+                    /^text-secondary-emphasis$/,
+                    /^border-secondary-subtle$/,
+                    /^bg-danger-subtle$/,
+                    /^border-danger-subtle$/,
+                    /^col-/,
+                    /^navbar/,
+                    /^modal/,
+                    /^placeholder/,
+                  ],
+                },
+              }),
+            ],
+          },
+        }
+      : undefined,
   server: {
     port: 5173,
     host: true,
@@ -113,4 +169,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

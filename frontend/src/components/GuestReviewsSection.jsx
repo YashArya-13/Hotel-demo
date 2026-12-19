@@ -7,7 +7,11 @@ import { Link } from "../context/RouterContext";
 function StarRow({ rating, size = 14 }) {
   const rounded = Math.max(1, Math.min(5, Math.round(Number(rating) || 0)));
   return (
-    <span className="d-inline-flex align-items-center gap-1" aria-label={`${rounded} out of 5 stars`}>
+    <span
+      role="img"
+      className="d-inline-flex align-items-center gap-1"
+      aria-label={`${rounded} out of 5 stars`}
+    >
       {[1, 2, 3, 4, 5].map((n) => (
         <Star
           key={n}
@@ -15,6 +19,8 @@ function StarRow({ rating, size = 14 }) {
           fill={n <= rounded ? "#B68C43" : "none"}
           color="#B68C43"
           strokeWidth={1.75}
+          aria-hidden="true"
+          focusable="false"
         />
       ))}
     </span>
@@ -97,7 +103,7 @@ export default function GuestReviewsSection() {
                 disabled={safePage === 0}
                 onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={16} aria-hidden="true" />
               </button>
               <span className="x-small text-muted-stone px-2">
                 {safePage + 1} / {totalPages}
@@ -109,12 +115,12 @@ export default function GuestReviewsSection() {
                 disabled={safePage >= totalPages - 1}
                 onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
           )}
           <Link to="/feedback" className="btn-espresso">
-            <MessageSquarePlus size={14} /> Share Your Experience
+            <MessageSquarePlus size={14} aria-hidden="true" /> Share Your Experience
           </Link>
         </div>
       </div>
@@ -159,7 +165,7 @@ export default function GuestReviewsSection() {
                         className="x-small fw-semibold text-accent d-inline-flex align-items-center gap-1"
                         title="Verified completed reservation"
                       >
-                        <ShieldCheck size={13} /> Verified Stay
+                        <ShieldCheck size={13} aria-hidden="true" /> Verified Stay
                       </span>
                     )}
                   </div>
@@ -177,7 +183,7 @@ export default function GuestReviewsSection() {
                       style={{ backgroundColor: "var(--bg-linen)", borderLeft: "3px solid var(--accent)" }}
                     >
                       <div className="fw-bold text-ink mb-1 d-inline-flex align-items-center gap-1">
-                        <MessageCircle size={12} className="text-accent" /> Response from Mulberry Homestays
+                        <MessageCircle size={12} className="text-accent" aria-hidden="true" /> Response from Mulberry Homestays
                       </div>
                       <div className="text-secondary-stone">{rev.management_response}</div>
                     </div>

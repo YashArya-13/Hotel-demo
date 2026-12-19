@@ -4,6 +4,7 @@ import {
   normalizeSiteUrl,
   getWebsiteUrl,
 } from "./contactConfig.js";
+import { TRAVEL_GUIDES, getGuideBySlug } from "../data/travelGuides.js";
 
 export { DEFAULT_SITE_URL, normalizeSiteUrl };
 
@@ -144,9 +145,30 @@ export const ROUTE_SEO = {
     indexable: true,
     breadcrumb: "Guest Feedback",
   },
+  "/guide": {
+    title: "Ramnagar & Jim Corbett Travel Guide | Mulberry Homestays Bailpokhra",
+    description:
+      "Practical travel itineraries for Jim Corbett National Park safari gates, family 1 & 2 BHK self-kitchen stays, Kainchi Dham & Naini Lake trips, and group retreats from Bailpokhra, Ramnagar.",
+    keywords:
+      "Jim Corbett travel blog, Ramnagar itinerary guide, Bailpokhra stay tips, Kainchi Dham Nainital route from Ramnagar",
+    image: "/images/homestay-exterior.webp",
+    robots: "index, follow",
+    priority: "0.8",
+    changefreq: "weekly",
+    indexable: true,
+    breadcrumb: "Travel Guide",
+  },
+  "/404": {
+    title: "Page Not Found (404) | Mulberry Homestays",
+    description: "Requested page was not found on Mulberry Homestays.",
+    image: "/images/homestay-exterior.webp",
+    robots: "noindex, nofollow",
+    indexable: false,
+    breadcrumb: "Not Found",
+  },
   "/admin": {
-    title: "Operations Console | Mulberry Homestay",
-    description: "Private staff and owner operations portal for Mulberry Homestay.",
+    title: "Operations Console | Mulberry Homestays",
+    description: "Private staff and owner operations portal for Mulberry Homestays.",
     image: "/images/homestay-exterior.webp",
     robots: "noindex, nofollow",
     indexable: false,
@@ -156,7 +178,40 @@ export const ROUTE_SEO = {
 
 export function getRouteSeo(pathname = "/") {
   const clean = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  return ROUTE_SEO[clean] || ROUTE_SEO["/"];
+  if (clean.startsWith("/guide/")) {
+    const slug = clean.slice("/guide/".length);
+    const article = getGuideBySlug(slug);
+    if (article) {
+      return {
+        title: article.seoTitle || article.title,
+        description: article.metaDescription || article.excerpt,
+        keywords: article.keywords,
+        image: article.image,
+        robots: "index, follow",
+        priority: "0.75",
+        changefreq: "monthly",
+        indexable: true,
+        breadcrumb: article.title,
+        isArticle: true,
+        article,
+      };
+    }
+    return ROUTE_SEO["/404"];
+  }
+  return ROUTE_SEO[clean] || ROUTE_SEO["/404"];
+}
+
+export function getAllIndexableEntries() {
+  const staticEntries = Object.entries(ROUTE_SEO)
+    .filter(([, meta]) => meta.indexable)
+    .map(([routePath, meta]) => ({ routePath, meta }));
+
+  const guideEntries = TRAVEL_GUIDES.map((article) => ({
+    routePath: `/guide/${article.slug}`,
+    meta: getRouteSeo(`/guide/${article.slug}`),
+  }));
+
+  return [...staticEntries, ...guideEntries];
 }
 
 export function buildStructuredData(siteUrl, pathname = "/") {
@@ -168,6 +223,45 @@ export function buildStructuredData(siteUrl, pathname = "/") {
     return null;
   }
 
+  const postalAddress = {
+    "@type": "PostalAddress",
+    streetAddress: PROPERTY_SEO.streetAddress,
+    addressLocality: PROPERTY_SEO.addressLocality,
+    addressRegion: PROPERTY_SEO.addressRegion,
+    postalCode: PROPERTY_SEO.postalCode,
+    addressCountry: PROPERTY_SEO.addressCountry,
+  };
+
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${siteUrl}/#organization`,
+    name: PROPERTY_SEO.name,
+    legalName: PROPERTY_SEO.legalName,
+    url: siteUrl,
+    logo: `${siteUrl}/logo.svg`,
+    email: PROPERTY_SEO.email,
+    telephone: PROPERTY_SEO.telephone,
+    address: postalAddress,
+    sameAs: [PROPERTY_SEO.googleMapsUrl],
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: PROPERTY_SEO.telephone,
+      contactType: "reservations",
+      availableLanguage: ["English", "Hindi"],
+    },
+  };
+
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${siteUrl}/#website`,
+    url: siteUrl,
+    name: PROPERTY_SEO.name,
+    inLanguage: "en-IN",
+    publisher: { "@id": `${siteUrl}/#organization` },
+  };
+
   const lodgingSchema = {
     "@context": "https://schema.org",
     "@type": ["LodgingBusiness", "Hotel"],
@@ -175,6 +269,7 @@ export function buildStructuredData(siteUrl, pathname = "/") {
     name: PROPERTY_SEO.name,
     legalName: PROPERTY_SEO.legalName,
     url: siteUrl,
+    parentOrganization: { "@id": `${siteUrl}/#organization` },
     image: [
       `${siteUrl}/images/homestay-exterior.webp`,
       `${siteUrl}/images/suite-deluxe.webp`,
@@ -185,16 +280,12 @@ export function buildStructuredData(siteUrl, pathname = "/") {
     telephone: PROPERTY_SEO.telephone,
     email: PROPERTY_SEO.email,
     priceRange: PROPERTY_SEO.priceRange,
+    currenciesAccepted: "INR",
     numberOfRooms: PROPERTY_SEO.numberOfRooms,
+    checkinTime: "10:00",
+    checkoutTime: "11:00",
     hasMap: PROPERTY_SEO.googleMapsUrl,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: PROPERTY_SEO.streetAddress,
-      addressLocality: PROPERTY_SEO.addressLocality,
-      addressRegion: PROPERTY_SEO.addressRegion,
-      postalCode: PROPERTY_SEO.postalCode,
-      addressCountry: PROPERTY_SEO.addressCountry,
-    },
+    address: postalAddress,
     amenityFeature: [
       { "@type": "LocationFeatureSpecification", name: "Wi-Fi Available", value: true },
       { "@type": "LocationFeatureSpecification", name: "Gated On-Site Parking", value: true },
@@ -205,9 +296,32 @@ export function buildStructuredData(siteUrl, pathname = "/") {
     ],
   };
 
-  const schemas = [lodgingSchema];
+  const schemas = [organizationSchema, websiteSchema, lodgingSchema];
 
-  if (cleanPath !== "/" && route.breadcrumb) {
+  if (route.isArticle && route.article) {
+    schemas.push({
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: route.article.title,
+      description: route.description,
+      image: `${siteUrl}${route.article.image}`,
+      datePublished: route.article.publishedAt,
+      dateModified: route.article.publishedAt,
+      mainEntityOfPage: canonicalUrl,
+      author: { "@id": `${siteUrl}/#organization` },
+      publisher: { "@id": `${siteUrl}/#organization` },
+    });
+
+    schemas.push({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+        { "@type": "ListItem", position: 2, name: "Travel Guide", item: `${siteUrl}/guide` },
+        { "@type": "ListItem", position: 3, name: route.article.title, item: canonicalUrl },
+      ],
+    });
+  } else if (cleanPath !== "/" && route.breadcrumb) {
     schemas.push({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",

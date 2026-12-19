@@ -38,7 +38,21 @@ function StarRatingInput({ id, label, value, onChange, disabled = false }) {
           {value > 0 ? `${value} / 5 · ${RATING_LABELS[value]}` : "Select rating"}
         </span>
       </div>
-      <div className="d-flex align-items-center gap-1" role="radiogroup" aria-label={label}>
+      <div
+        className="d-flex align-items-center gap-1"
+        role="radiogroup"
+        aria-label={label}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+            e.preventDefault();
+            onChange(Math.min(5, (value || 0) + 1));
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+            e.preventDefault();
+            onChange(Math.max(1, (value || 2) - 1));
+          }
+        }}
+      >
         {[1, 2, 3, 4, 5].map((starNum) => {
           const filled = starNum <= activeVal;
           return (
@@ -60,6 +74,8 @@ function StarRatingInput({ id, label, value, onChange, disabled = false }) {
                 fill={filled ? "#B68C43" : "none"}
                 color={filled ? "#B68C43" : "#9AA59E"}
                 strokeWidth={1.75}
+                aria-hidden="true"
+                focusable="false"
               />
             </button>
           );

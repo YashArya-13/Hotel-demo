@@ -34,8 +34,8 @@
   --line-dark: rgba(246, 244, 238, 0.14);
 
   /* Crisp Executive Font Pairing */
-  --font-serif: "Lora", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Lora Variable", "Lora", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Shape & Motion */
   --radius-sm: 6px;

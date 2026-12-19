@@ -2,6 +2,7 @@ import React from "react";
 import { Users, Maximize2, ArrowUpRight, Eye } from "lucide-react";
 import { useCurrency } from "../context/CurrencyContext";
 import { resolveRoomImage } from "../services/hotelService";
+import { getCardImageProps } from "../utils/responsiveImage";
 
 export default function RoomCard({ room, onEnquire, onViewDetails }) {
   const { formatPrice } = useCurrency();
@@ -10,7 +11,7 @@ export default function RoomCard({ room, onEnquire, onViewDetails }) {
     <article className="soneva-card h-100 d-flex flex-column">
       <div className="soneva-media">
         <img
-          src={resolveRoomImage(room)}
+          {...getCardImageProps(resolveRoomImage(room))}
           alt={`${room.name} (${room.size}) at Mulberry Homestay Ramnagar`}
           loading="lazy"
           decoding="async"

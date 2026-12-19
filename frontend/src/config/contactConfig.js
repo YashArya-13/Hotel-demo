@@ -1,10 +1,13 @@
-export const DEFAULT_SITE_URL = "https://mulberryhomestay.vercel.app";
+export const DEFAULT_SITE_URL = "https://www.mulberrycorbetthomestay.com";
 
 export function normalizeSiteUrl(rawUrl) {
   const candidate = String(rawUrl || DEFAULT_SITE_URL).trim();
   const clean = candidate.replace(/\/+$/, "");
   if (/^https?:\/\/[^/\s]+/i.test(clean)) {
     return clean;
+  }
+  if (/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(clean)) {
+    return `https://${clean}`;
   }
   return DEFAULT_SITE_URL;
 }

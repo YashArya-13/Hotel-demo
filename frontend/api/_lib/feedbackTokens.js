@@ -84,7 +84,7 @@ export function verifyFeedbackToken(rawToken) {
 
 export function buildFeedbackUrl(token) {
   const siteUrl = String(
-    process.env.VITE_SITE_URL || "https://mulberryhomestay.vercel.app"
+    process.env.VITE_SITE_URL || "https://www.mulberrycorbetthomestay.com"
   )
     .trim()
     .replace(/\/+$/, "");

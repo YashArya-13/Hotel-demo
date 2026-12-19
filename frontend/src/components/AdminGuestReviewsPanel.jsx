@@ -320,8 +320,19 @@ export default function AdminGuestReviewsPanel({
                         </div>
                       </td>
                       <td>
-                        <div className="fw-semibold text-ink d-inline-flex align-items-center gap-1">
-                          {rev.overall_rating} <Star size={12} fill="#B68C43" color="#B68C43" />
+                        <div
+                          role="img"
+                          aria-label={`${rev.overall_rating} out of 5 stars`}
+                          className="fw-semibold text-ink d-inline-flex align-items-center gap-1"
+                        >
+                          {rev.overall_rating}{" "}
+                          <Star
+                            size={12}
+                            fill="#B68C43"
+                            color="#B68C43"
+                            aria-hidden="true"
+                            focusable="false"
+                          />
                         </div>
                         <div className="x-small text-muted-stone">
                           C:{rev.cleanliness_rating} H:{rev.hospitality_rating} F:{rev.food_rating}
@@ -545,7 +556,7 @@ export default function AdminGuestReviewsPanel({
             </div>
 
             <div className="d-flex flex-wrap gap-3 small mb-3">
-              <span><strong>Overall:</strong> {selectedReview.overall_rating}/5 ★</span>
+              <span><strong>Overall:</strong> {selectedReview.overall_rating}/5 <span aria-hidden="true">★</span></span>
               <span><strong>Cleanliness:</strong> {selectedReview.cleanliness_rating}/5</span>
               <span><strong>Hospitality:</strong> {selectedReview.hospitality_rating}/5</span>
               <span><strong>Food:</strong> {selectedReview.food_rating}/5</span>

@@ -4,5 +4,5 @@ Disallow: /admin
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: https://mulberryhomestay.vercel.app/sitemap.xml
-Agentmap: https://mulberryhomestay.vercel.app/.well-known/ard.json
+Sitemap: https://www.mulberrycorbetthomestay.com/sitemap.xml
+Agentmap: https://www.mulberrycorbetthomestay.com/.well-known/ard.json

@@ -38,11 +38,12 @@
 
 ## Public Pages
 
-- [Home](https://mulberryhomestay.vercel.app/): Overview of rooms, homestay services, nearby safaris, and property highlights.
-- [Rooms & Services](https://mulberryhomestay.vercel.app/suites): Detailed 10-room tariff options, amenities, and event facility charges.
-- [Explore Nearby](https://mulberryhomestay.vercel.app/attractions): Curated nearby destinations with route map and Google Maps directions.
-- [Experiences & Safaris](https://mulberryhomestay.vercel.app/experiences): Jim Corbett safari gates, grounds map, and stay packages.
-- [Dining & Kitchen](https://mulberryhomestay.vercel.app/dining): Weekly Monday–Sunday home-style menu and Guests Self Kitchen overview.
-- [Photo Gallery](https://mulberryhomestay.vercel.app/gallery): Property photographs organized by rooms, self-kitchen, pool, events, and exterior.
-- [Direct Reservations](https://mulberryhomestay.vercel.app/reserve): Book Rooms Only, Room + Services, or Services Only with PDF folio & WhatsApp support.
-- [Concierge & FAQs](https://mulberryhomestay.vercel.app/concierge): Interactive concierge, FAQs, and arrival directions.
+- [Home](https://www.mulberrycorbetthomestay.com/): Overview of rooms, homestay services, nearby safaris, and property highlights.
+- [Rooms & Services](https://www.mulberrycorbetthomestay.com/suites): Detailed 10-room tariff options, amenities, and event facility charges.
+- [Explore Nearby](https://www.mulberrycorbetthomestay.com/attractions): Curated nearby destinations with route map and Google Maps directions.
+- [Experiences & Safaris](https://www.mulberrycorbetthomestay.com/experiences): Jim Corbett safari gates, grounds map, and stay packages.
+- [Dining & Kitchen](https://www.mulberrycorbetthomestay.com/dining): Weekly Monday–Sunday home-style menu and Guests Self Kitchen overview.
+- [Photo Gallery](https://www.mulberrycorbetthomestay.com/gallery): Property photographs organized by rooms, self-kitchen, pool, events, and exterior.
+- [Direct Reservations](https://www.mulberrycorbetthomestay.com/reserve): Book Rooms Only, Room + Services, or Services Only with PDF folio & WhatsApp support.
+- [Concierge & FAQs](https://www.mulberrycorbetthomestay.com/concierge): Interactive concierge, FAQs, and arrival directions.
+- [Ramnagar & Corbett Travel Guide](https://www.mulberrycorbetthomestay.com/guide): Safari gate planning, family BHK self-kitchen tips, and Kainchi Dham road trip itineraries.

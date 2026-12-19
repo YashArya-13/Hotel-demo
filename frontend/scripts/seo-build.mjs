@@ -6,6 +6,7 @@ import {
   normalizeSiteUrl,
   PROPERTY_SEO,
   ROUTE_SEO,
+  getAllIndexableEntries,
   buildStructuredData,
 } from "../src/config/seoConfig.js";
 
@@ -39,7 +40,22 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode) {
+function findPrimaryLatinFontPreloads() {
+  const assetsDir = path.join(DIST_DIR, "assets");
+  if (!fs.existsSync(assetsDir)) return [];
+  const files = fs.readdirSync(assetsDir);
+  const targets = [
+    /^lora-latin-wght-normal-.*\.woff2$/,
+    /^lora-latin-wght-italic-.*\.woff2$/,
+    /^plus-jakarta-sans-latin-wght-normal-.*\.woff2$/,
+  ];
+  return targets
+    .map((rx) => files.find((f) => rx.test(f)))
+    .filter(Boolean)
+    .map((f) => `/assets/${f}`);
+}
+
+function buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode, fontPreloads = []) {
   const canonicalUrl = meta.indexable
     ? `${siteUrl}${routePath === "/" ? "" : routePath}`
     : "";
@@ -49,6 +65,9 @@ function buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode) {
 
   const lines = [
     `<title>${escapeHtml(meta.title)}</title>`,
+    ...fontPreloads.map(
+      (href) => `<link rel="preload" as="font" type="font/woff2" href="${escapeHtml(href)}" crossorigin />`
+    ),
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
     meta.keywords ? `<meta name="keywords" content="${escapeHtml(meta.keywords)}" />` : "",
     `<meta name="robots" content="${escapeHtml(meta.robots || "index, follow")}" />`,
@@ -88,9 +107,9 @@ function buildStaticSemanticShell(meta) {
   if (!meta.indexable) {
     return `<div id="root"></div>`;
   }
-  const navLinks = Object.entries(ROUTE_SEO)
-    .filter(([, cfg]) => cfg.indexable)
-    .map(([p, cfg]) => `<a href="${p}">${escapeHtml(cfg.breadcrumb)}</a>`)
+  const navLinks = getAllIndexableEntries()
+    .filter(({ routePath }) => !routePath.startsWith("/guide/"))
+    .map(({ routePath, meta: cfg }) => `<a href="${routePath}">${escapeHtml(cfg.breadcrumb)}</a>`)
     .join(" · ");
 
   return `<div id="root"><main style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;"><h1>${escapeHtml(
@@ -100,7 +119,7 @@ function buildStaticSemanticShell(meta) {
   )}</p><nav aria-label="Primary">${navLinks}</nav></main></div>`;
 }
 
-function injectRouteHtml(templateHtml, siteUrl, routePath, meta, verificationCode) {
+function injectRouteHtml(templateHtml, siteUrl, routePath, meta, verificationCode, fontPreloads = []) {
   let html = templateHtml;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, "");
@@ -110,7 +129,7 @@ function injectRouteHtml(templateHtml, siteUrl, routePath, meta, verificationCod
   html = html.replace(/<meta\s+property="og:site_name"[\s\S]*?\/>/i, "");
   html = html.replace(/<meta\s+name="twitter:card"[\s\S]*?\/>/i, "");
 
-  const headTags = buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode);
+  const headTags = buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode, fontPreloads);
   html = html.replace("</head>", `    ${headTags}\n  </head>`);
   html = html.replace('<div id="root"></div>', buildStaticSemanticShell(meta));
 
@@ -166,11 +185,12 @@ function buildLlmsTxt(siteUrl) {
 - [Photo Gallery](${siteUrl}/gallery): Property photographs organized by rooms, self-kitchen, pool, events, and exterior.
 - [Direct Reservations](${siteUrl}/reserve): Book Rooms Only, Room + Services, or Services Only with PDF folio & WhatsApp support.
 - [Concierge & FAQs](${siteUrl}/concierge): Interactive concierge, FAQs, and arrival directions.
+- [Ramnagar & Corbett Travel Guide](${siteUrl}/guide): Safari gate planning, family BHK self-kitchen tips, and Kainchi Dham road trip itineraries.
 `;
 }
 
 function buildArdManifest(siteUrl) {
-  let publisherHost = "mulberryhomestay.vercel.app";
+  let publisherHost = "www.mulberrycorbetthomestay.com";
   try {
     publisherHost = new URL(siteUrl).hostname;
   } catch {
@@ -178,11 +198,12 @@ function buildArdManifest(siteUrl) {
   }
 
   return {
+    specVersion: "1.0",
     entries: [
       {
         identifier: `urn:air:${publisherHost}:docs:llms-overview`,
         displayName: "Mulberry Homestay Concierge & Property Guide",
-        type: "text/markdown",
+        type: 'text/markdown; profile="urn:air:agent-skills"',
         url: `${siteUrl}/llms.txt`,
         description:
           "Verified accommodation tariffs, 10-room inventory, homestay services, weekly dining menu, nearby Uttarakhand attractions, and contact links for Mulberry Homestay.",
@@ -190,19 +211,6 @@ function buildArdManifest(siteUrl) {
           "What are the room tariffs and family BHK rates at Mulberry Homestay?",
           "How far is Mulberry Homestay from Jim Corbett National Park and Kainchi Dham?",
           "Can I book the swimming pool, party hall, or conference room separately?",
-        ],
-      },
-      {
-        identifier: `urn:air:${publisherHost}:web:direct-reservations`,
-        displayName: "Mulberry Homestay Direct Room & Services Booking",
-        type: "text/html",
-        url: `${siteUrl}/reserve`,
-        description:
-          "Interactive booking page supporting Room Only, Room + Services, and Services Only reservations with instant PDF folio generation and WhatsApp dispatch.",
-        representativeQueries: [
-          "Reserve a 1 BHK or 2 BHK family room with self kitchen near Jim Corbett",
-          "Book swimming pool access or party room at Mulberry Homestay Bailpokhra",
-          "Check available facilities and calculate stay cost in Ramnagar Uttarakhand",
         ],
       },
     ],
@@ -230,23 +238,33 @@ function main() {
   const templatePath = path.join(DIST_DIR, "index.html");
   const templateHtml = fs.readFileSync(templatePath, "utf8");
   const todayIso = new Date().toISOString().slice(0, 10);
+  const fontPreloads = findPrimaryLatinFontPreloads();
 
   const sitemapEntries = [];
+  const allEntries = [
+    ...Object.entries(ROUTE_SEO).map(([routePath, meta]) => ({ routePath, meta })),
+    ...getAllIndexableEntries().filter(({ routePath }) => routePath.startsWith("/guide/")),
+  ];
 
-  for (const [routePath, meta] of Object.entries(ROUTE_SEO)) {
+  for (const { routePath, meta } of allEntries) {
     const renderedHtml = injectRouteHtml(
       templateHtml,
       siteUrl,
       routePath,
       meta,
-      verificationCode
+      verificationCode,
+      fontPreloads
     );
 
     if (routePath === "/") {
       fs.writeFileSync(templatePath, renderedHtml, "utf8");
+    } else if (routePath === "/404") {
+      fs.writeFileSync(path.join(DIST_DIR, "404.html"), renderedHtml, "utf8");
     } else {
       const slug = routePath.replace(/^\/+/, "");
-      fs.writeFileSync(path.join(DIST_DIR, `${slug}.html`), renderedHtml, "utf8");
+      const htmlFilePath = path.join(DIST_DIR, `${slug}.html`);
+      fs.mkdirSync(path.dirname(htmlFilePath), { recursive: true });
+      fs.writeFileSync(htmlFilePath, renderedHtml, "utf8");
       const subDir = path.join(DIST_DIR, slug);
       fs.mkdirSync(subDir, { recursive: true });
       fs.writeFileSync(path.join(subDir, "index.html"), renderedHtml, "utf8");
@@ -276,7 +294,7 @@ function main() {
   }
 
   console.log(
-    `[seo-build] Generated ${Object.keys(ROUTE_SEO).length} prerendered routes, sitemap.xml (${sitemapEntries.length} URLs), robots.txt, llms.txt, and /.well-known/ard.json for ${siteUrl}`
+    `[seo-build] Generated ${allEntries.length} prerendered routes (incl. 404.html & travel guides), sitemap.xml (${sitemapEntries.length} URLs), robots.txt, llms.txt, and /.well-known/ard.json for ${siteUrl}`
   );
 }
 

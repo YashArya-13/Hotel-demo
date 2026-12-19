@@ -38,10 +38,12 @@ export default function Hero({ rooms }) {
     <section className="hero-canvas" id="home">
       <img
         src="/images/homestay-exterior.webp"
+        srcSet="/images/homestay-exterior-1100w.webp 1100w, /images/homestay-exterior.webp 1600w"
+        sizes="100vw"
         alt="Mulberry Homestay exterior facade and terraced green lawn in Bailpokhra, Ramnagar near Jim Corbett National Park"
         className="hero-photo"
         width="1600"
-        height="900"
+        height="899"
         fetchPriority="high"
         decoding="sync"
         loading="eager"

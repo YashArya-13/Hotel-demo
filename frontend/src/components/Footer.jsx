@@ -88,6 +88,7 @@ export default function Footer() {
               <li><Link to="/attractions" className="footer-item">Explore Nearby</Link></li>
               <li><Link to="/dining" className="footer-item">Kitchen &amp; Weekly Menu</Link></li>
               <li><Link to="/gallery" className="footer-item">Photo Gallery</Link></li>
+              <li><Link to="/guide" className="footer-item">Corbett Travel Guide</Link></li>
               <li><Link to="/reserve" className="footer-item">Reserve Stay</Link></li>
             </ul>
           </div>

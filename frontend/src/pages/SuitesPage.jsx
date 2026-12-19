@@ -6,6 +6,7 @@ import { useCurrency } from "../context/CurrencyContext";
 import PageHeader from "../components/PageHeader";
 import RoomCard from "../components/RoomCard";
 import SuiteModal from "../components/SuiteModal";
+import { getCardImageProps } from "../utils/responsiveImage";
 
 export default function SuitesPage() {
   const { navigate } = useRouter();
@@ -99,7 +100,12 @@ export default function SuitesPage() {
                 <div key={svc.id} className="col-md-6 col-lg-4">
                   <div className="soneva-card h-100 d-flex flex-column">
                     <div className="soneva-media">
-                      <img src={svc.image} alt={svc.name} loading="lazy" />
+                      <img
+                        {...getCardImageProps(svc.image)}
+                        alt={`${svc.name} space at Mulberry Homestays Bailpokhra, Ramnagar`}
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <div className="soneva-rate-chip">
                         {formatPrice(svc.price)}{" "}
                         <small>/ {svc.perPerson ? "person" : "event"}</small>
