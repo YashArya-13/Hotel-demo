@@ -155,12 +155,17 @@ export function validateEnquiryPayload(payload, todayIso = getIndiaTodayStr()) {
     };
   }
 
-  const enquiryType = String(payload.enquiry_type || "").trim();
+  const rawType = String(payload.enquiry_type || "").trim();
+  const enquiryType = rawType || "Room/Family Stay";
   if (!ENQUIRY_TYPES.includes(enquiryType)) {
     return { valid: false, error: "Please select a valid enquiry type." };
   }
 
-  const guests = Number(payload.guests || 0);
+  const rawGuests = payload.guests;
+  const guests =
+    rawGuests === undefined || rawGuests === null || rawGuests === ""
+      ? 2
+      : Number(rawGuests);
   const maxGuests = enquiryType === "Room/Family Stay" ? 12 : 50;
   if (!Number.isInteger(guests) || guests < 1 || guests > maxGuests) {
     return {
@@ -671,6 +676,7 @@ export default async function handler(req, res) {
     .limit(1);
 
   if (clean.check_in) dupQuery = dupQuery.eq("check_in", clean.check_in);
+  if (clean.check_out) dupQuery = dupQuery.eq("check_out", clean.check_out);
   if (clean.event_date) dupQuery = dupQuery.eq("event_date", clean.event_date);
 
   const { data: existingDup } = await dupQuery;

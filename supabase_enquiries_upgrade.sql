@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.enquiries (
     phone TEXT NOT NULL
         CHECK (char_length(regexp_replace(phone, '[^0-9]', '', 'g')) BETWEEN 10 AND 15),
     guest_email TEXT NOT NULL DEFAULT '',
-    enquiry_type TEXT NOT NULL
+    enquiry_type TEXT NOT NULL DEFAULT 'Room/Family Stay'
         CHECK (enquiry_type IN (
             'Room/Family Stay',
             'Swimming Pool',
