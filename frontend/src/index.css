@@ -379,22 +379,24 @@ textarea:focus-visible,
   display: block;
 }
 .brand-tagline {
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0.94;
   display: block;
   margin-top: 2px;
+  white-space: nowrap;
 }
 
 .nav-item-link {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 8px 13px !important;
+  letter-spacing: 0.03em;
+  padding: 8px 9px !important;
   color: inherit !important;
   opacity: 0.88;
+  white-space: nowrap;
 }
 .nav-item-link:hover,
 .nav-item-link.active {
@@ -1014,7 +1016,7 @@ textarea:focus-visible,
 
 /* Subpage Editorial Header */
 .subpage-hero {
-  padding-top: 128px;
+  padding-top: 132px;
   padding-bottom: 48px;
   background-color: var(--bg-sand);
   border-bottom: 1px solid var(--line);

@@ -144,7 +144,7 @@ function buildLlmsTxt(siteUrl) {
 ## Key Property Details
 
 - **Location:** ${PROPERTY_SEO.streetAddress}, ${PROPERTY_SEO.addressLocality}, ${PROPERTY_SEO.addressRegion} ${PROPERTY_SEO.postalCode}, India
-- **Contact Phone / WhatsApp:** +91 8743037575
+- **Contact Phone / WhatsApp:** ${PROPERTY_SEO.telephone.replace("+91-", "+91 ")}
 - **Email:** ${PROPERTY_SEO.email}
 - **Google Maps Pin:** ${PROPERTY_SEO.googleMapsUrl}
 - **Inventory:** 10 rooms across 6 nightly tariff options (₹800 to ₹7,000 per night)
@@ -183,7 +183,7 @@ function buildLlmsTxt(siteUrl) {
 - [Experiences & Safaris](${siteUrl}/experiences): Jim Corbett safari gates, grounds map, and stay packages.
 - [Dining & Kitchen](${siteUrl}/dining): Weekly Monday–Sunday home-style menu and Guests Self Kitchen overview.
 - [Photo Gallery](${siteUrl}/gallery): Property photographs organized by rooms, self-kitchen, pool, events, and exterior.
-- [Direct Reservations](${siteUrl}/reserve): Book Rooms Only, Room + Services, or Services Only with PDF folio & WhatsApp support.
+- [Quick Booking Enquiry](${siteUrl}/reserve): Send a fast booking enquiry for Room/Family Stay, Swimming Pool, Birthday Celebration, Kitty Party, Party Hall, or Conference Hall.
 - [Concierge & FAQs](${siteUrl}/concierge): Interactive concierge, FAQs, and arrival directions.
 - [Ramnagar & Corbett Travel Guide](${siteUrl}/guide): Safari gate planning, family BHK self-kitchen tips, and Kainchi Dham road trip itineraries.
 `;

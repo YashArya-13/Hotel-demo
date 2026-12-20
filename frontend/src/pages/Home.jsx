@@ -22,6 +22,7 @@ import {
   fetchRooms,
   fetchServices,
 } from "../services/hotelService";
+import { CONTACT_INFO } from "../config/contactConfig";
 import { trackEvent } from "../utils/analytics";
 import { Link, useRouter } from "../context/RouterContext";
 import { useCurrency } from "../context/CurrencyContext";
@@ -238,7 +239,7 @@ export default function Home() {
                     <li>• Rates are per night / per person, inclusive of applicable taxes.</li>
                     <li>• Extra persons, food, and extra services may be charged additionally.</li>
                     <li>• Prior booking is recommended for parties, events, and conference room.</li>
-                    <li>• Direct confirmation via WhatsApp (+91 8743037575) or PDF folio.</li>
+                    <li>• Direct confirmation via WhatsApp ({CONTACT_INFO.whatsappDisplay}) or Quick Enquiry.</li>
                   </ul>
                 </div>
                 <Link to="/gallery" className="btn-stone-outline w-100">

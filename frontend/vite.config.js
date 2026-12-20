@@ -27,6 +27,8 @@ function localVercelApiPlugin() {
           modulePath = "/api/send-booking-pdf.js";
         } else if (pathname === "/api/guest-reviews") {
           modulePath = "/api/guest-reviews.js";
+        } else if (pathname === "/api/enquiries") {
+          modulePath = "/api/enquiries.js";
         } else {
           return next();
         }

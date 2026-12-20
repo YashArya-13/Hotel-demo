@@ -9,13 +9,13 @@ import { ROUTE_SEO } from "./config/seoConfig";
 import { getGuideBySlug } from "./data/travelGuides";
 import { initAnalytics } from "./utils/analytics";
 import Home from "./pages/Home";
+import ReservePage from "./pages/ReservePage";
 
 const SuitesPage = lazy(() => import("./pages/SuitesPage"));
 const ExperiencesPage = lazy(() => import("./pages/ExperiencesPage"));
 const DiningPage = lazy(() => import("./pages/DiningPage"));
 const AttractionsPage = lazy(() => import("./pages/AttractionsPage"));
 const GalleryPage = lazy(() => import("./pages/GalleryPage"));
-const ReservePage = lazy(() => import("./pages/ReservePage"));
 const ConciergePage = lazy(() => import("./pages/ConciergePage"));
 const FeedbackPage = lazy(() => import("./pages/FeedbackPage"));
 const GuidePage = lazy(() => import("./pages/GuidePage"));
@@ -135,7 +135,7 @@ function AppShell() {
       <main id="main-content" tabIndex={-1} className="flex-grow-1">
         <Suspense
           fallback={
-            <div className="section-pad text-center bg-linen text-muted-stone small">
+            <div className="section-pad text-center bg-linen text-muted-stone small min-vh-100 d-flex align-items-center justify-content-center">
               Loading page...
             </div>
           }

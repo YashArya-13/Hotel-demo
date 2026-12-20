@@ -41,7 +41,7 @@ export default function Navbar({ onOpenAiChat }) {
     <header className={`site-header ${isLightHeader ? "scrolled" : ""}`}>
       <nav className="navbar navbar-expand-lg py-0" aria-label="Primary Navigation">
         <div className="container">
-          <Link className="d-inline-block" to="/" onClick={() => setMobileOpen(false)}>
+          <Link className="d-inline-block flex-shrink-0" to="/" onClick={() => setMobileOpen(false)}>
             <span className="brand-wordmark">MULBERRY</span>
             <span className="brand-tagline">Homestays · Bailpokhra · Ramnagar</span>
           </Link>
@@ -75,8 +75,8 @@ export default function Navbar({ onOpenAiChat }) {
               ))}
             </ul>
 
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              <div className="header-pill-ctrl">
+            <div className="d-flex flex-wrap flex-lg-nowrap align-items-center gap-2 flex-shrink-0">
+              <div className="header-pill-ctrl text-nowrap">
                 <Globe size={13} />
                 <select
                   className="header-currency"
@@ -94,7 +94,7 @@ export default function Navbar({ onOpenAiChat }) {
 
               <button
                 type="button"
-                className="header-pill-ctrl"
+                className="header-pill-ctrl text-nowrap"
                 onClick={() => {
                   setMobileOpen(false);
                   if (onOpenAiChat) onOpenAiChat();
@@ -106,7 +106,7 @@ export default function Navbar({ onOpenAiChat }) {
 
               <Link
                 to="/reserve"
-                className={isLightHeader || mobileOpen ? "btn-espresso py-2 px-3" : "btn-hero-light py-2 px-3"}
+                className={`${isLightHeader || mobileOpen ? "btn-espresso" : "btn-hero-light"} py-2 px-3 text-nowrap`}
                 onClick={() => setMobileOpen(false)}
               >
                 Reserve

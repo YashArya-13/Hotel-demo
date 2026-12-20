@@ -45,12 +45,14 @@ import {
   prepareWhatsappInvoiceShare,
   canSharePdfFile,
   sendFeedbackInvitationEmail,
+  convertEnquiryToBooking,
 } from "../services/hotelService";
 import { generateInvoicePdf } from "../utils/invoicePdf";
 import { calculateInvoiceSummary } from "../utils/billingCalculator";
 import InvoicePreviewModal from "../components/InvoicePreviewModal";
 import UnifiedBillingModal from "../components/UnifiedBillingModal";
 import AdminGuestReviewsPanel from "../components/AdminGuestReviewsPanel";
+import AdminEnquiriesPanel from "../components/AdminEnquiriesPanel";
 import { useCurrency } from "../context/CurrencyContext";
 import PageHeader from "../components/PageHeader";
 
@@ -143,6 +145,7 @@ export default function AdminPage() {
   const [savingTaxSettings, setSavingTaxSettings] = useState(false);
 
   const [reviews, setReviews] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
   const [reviewModerationLogs, setReviewModerationLogs] = useState([]);
   const [feedbackInvitations, setFeedbackInvitations] = useState([]);
   const [reviewBusyId, setReviewBusyId] = useState(null);
@@ -185,6 +188,7 @@ export default function AdminPage() {
 
   const clearSensitiveAdminState = useCallback(() => {
     setBookings([]);
+    setEnquiries([]);
     setPhysicalRooms([]);
     setNotifications([]);
     setPayments([]);
@@ -328,6 +332,7 @@ export default function AdminPage() {
         moderationLogsRes,
         feedbackInvitesRes,
         revisionsRes,
+        enquiriesRes,
       ] = await Promise.all([
         supabase
           .from("bookings")
@@ -386,6 +391,11 @@ export default function AdminPage() {
           .select("*")
           .order("created_at", { ascending: false })
           .limit(300),
+        supabase
+          .from("enquiries")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200),
       ]);
 
       if (!bookingsRes.error && Array.isArray(bookingsRes.data)) {
@@ -428,6 +438,9 @@ export default function AdminPage() {
       }
       if (!revisionsRes.error && Array.isArray(revisionsRes.data)) {
         setInvoiceRevisions(revisionsRes.data);
+      }
+      if (!enquiriesRes.error && Array.isArray(enquiriesRes.data)) {
+        setEnquiries(enquiriesRes.data);
       }
 
       if (isAdmin) {
@@ -493,6 +506,11 @@ export default function AdminPage() {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "invoice_revisions" },
+        () => fetchDashboardData()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "enquiries" },
         () => fetchDashboardData()
       )
       .subscribe();
@@ -1806,6 +1824,18 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
               </button>
               <button
                 type="button"
+                className={`pill-tab ${activeTab === "enquiries" ? "active" : ""}`}
+                onClick={() => setActiveTab("enquiries")}
+              >
+                <Mail size={13} className="me-1" /> Enquiries{" "}
+                {enquiries.filter((e) => e.status === "Pending").length > 0 && (
+                  <span className="badge bg-warning text-dark ms-1">
+                    {enquiries.filter((e) => e.status === "Pending").length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
                 className={`pill-tab ${activeTab === "notifications" ? "active" : ""}`}
                 onClick={() => setActiveTab("notifications")}
               >
@@ -2842,6 +2872,40 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`}
                 </div>
               </div>
             </div>
+          )}
+
+          {/* ENQUIRIES TAB */}
+          {activeTab === "enquiries" && (
+            <AdminEnquiriesPanel
+              enquiries={enquiries}
+              roomTypes={roomTypes}
+              physicalRooms={physicalRooms}
+              servicesCatalog={servicesCatalog}
+              bookings={bookings}
+              onUpdateStatus={async (enqId, nextStatus) => {
+                if (!supabase || !isStaff) return;
+                const { error } = await supabase
+                  .from("enquiries")
+                  .update({ status: nextStatus, handled_by: session?.user?.id || null })
+                  .eq("id", enqId);
+                if (error) {
+                  showToast("error", error.message || "Unable to update enquiry status.");
+                  return;
+                }
+                showToast("success", `Enquiry marked as ${nextStatus}.`);
+                fetchDashboardData();
+              }}
+              onConvertEnquiry={async (params) => {
+                const convertedBooking = await convertEnquiryToBooking(params);
+                showToast(
+                  "success",
+                  `Converted enquiry into Reservation ${convertedBooking.reference}. Click Manage Bill anytime to issue invoice.`
+                );
+                await fetchDashboardData();
+                setActiveTab("bookings");
+              }}
+              onOpenManageBill={(bk) => openBillingModalForBooking(bk)}
+            />
           )}
         </div>
       </section>

@@ -1,20 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { ROOMS, SERVICE_CATALOG, fetchRooms, fetchServices } from "../services/hotelService";
+import { ROOMS, fetchRooms } from "../services/hotelService";
 import { useRouter } from "../context/RouterContext";
 import PageHeader from "../components/PageHeader";
-import BookingForm from "../components/BookingForm";
+import QuickEnquiryForm from "../components/QuickEnquiryForm";
 
 export default function ReservePage() {
   const { searchParams, routeState } = useRouter();
   const [rooms, setRooms] = useState(ROOMS);
-  const [services, setServices] = useState(SERVICE_CATALOG);
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchRooms(ROOMS), fetchServices(SERVICE_CATALOG)]).then(([liveRooms, liveServices]) => {
+    fetchRooms(ROOMS).then((liveRooms) => {
       if (!active) return;
       setRooms(liveRooms);
-      setServices(liveServices);
     });
     return () => {
       active = false;
@@ -22,12 +20,16 @@ export default function ReservePage() {
   }, []);
 
   const suiteFromQuery = searchParams.get("suite");
+  const serviceFromQuery = searchParams.get("service");
+  const typeFromQuery = searchParams.get("type");
   const checkInFromQuery = searchParams.get("checkIn");
   const checkOutFromQuery = searchParams.get("checkOut");
   const guestsFromQuery = searchParams.get("guests");
 
   const prefillData = {
     ...(routeState || {}),
+    enquiry_type: routeState?.enquiry_type || typeFromQuery || undefined,
+    serviceQuery: serviceFromQuery || undefined,
     room_type: routeState?.room_type || suiteFromQuery || undefined,
     check_in: routeState?.check_in || checkInFromQuery || undefined,
     check_out: routeState?.check_out || checkOutFromQuery || undefined,
@@ -37,15 +39,15 @@ export default function ReservePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Reservations"
-        title="Direct Stay Booking &"
-        highlight="Owner WhatsApp."
-        subtitle="Calculate your stay folio, generate a printable voucher, and send full booking details to the owner."
+        eyebrow="Quick Booking Enquiry"
+        title="Send a Quick"
+        highlight="Enquiry."
+        subtitle="Share your stay or celebration dates in 30 seconds — our Mulberry Homestays desk will confirm availability right away."
       />
 
       <section className="section-pad bg-linen">
         <div className="container">
-          <BookingForm rooms={rooms} services={services} prefillData={prefillData} hideTitle />
+          <QuickEnquiryForm rooms={rooms} prefillData={prefillData} />
         </div>
       </section>
     </div>

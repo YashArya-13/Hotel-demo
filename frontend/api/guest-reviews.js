@@ -6,10 +6,11 @@ import {
   hashGuestEmail,
   buildFeedbackUrl,
 } from "./_lib/feedbackTokens.js";
+import { CONTACT_INFO } from "../src/config/contactConfig.js";
 
-const OFFICIAL_BUSINESS_NAME = "Mulberry Homestays";
-const OFFICIAL_EMAIL = "mulberryhomestay33@gmail.com";
-const OFFICIAL_PHONE_DISPLAY = "+91 8743037575";
+const OFFICIAL_BUSINESS_NAME = CONTACT_INFO.businessName;
+const OFFICIAL_EMAIL = CONTACT_INFO.email;
+const OFFICIAL_PHONE_DISPLAY = CONTACT_INFO.whatsappDisplay;
 const OFFICIAL_ADDRESS_FULL = "Devi Mandir Road, Bailpokhra, Ramnagar, Nainital, Uttarakhand 263140";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;

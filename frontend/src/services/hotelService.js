@@ -1492,3 +1492,54 @@ export async function fetchAttractions(fallback = ATTRACTIONS) {
     return fallback;
   }
 }
+
+export async function submitBookingEnquiry(payload) {
+  const res = await fetch("/api/enquiries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data?.error || "Unable to submit your enquiry right now.");
+    err.status = res.status;
+    err.duplicateReference = data?.duplicateReference || "";
+    throw err;
+  }
+  return data;
+}
+
+export async function convertEnquiryToBooking({
+  enquiryId,
+  guestEmail,
+  roomTypeId,
+  checkIn,
+  checkOut,
+  guests,
+  roomId = null,
+  serviceIds = [],
+  notes = "",
+  initialStatus = "Pending Confirmation",
+  includeRoomCharge = true,
+}) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error("Supabase is not configured.");
+  }
+  const { data, error } = await supabase.rpc("convert_enquiry_to_booking", {
+    p_enquiry_id: Number(enquiryId),
+    p_guest_email: String(guestEmail || "").trim(),
+    p_room_type_id: roomTypeId ? Number(roomTypeId) : null,
+    p_check_in: checkIn,
+    p_check_out: checkOut,
+    p_guests: Number(guests || 2),
+    p_room_id: roomId ? Number(roomId) : null,
+    p_service_ids: Array.isArray(serviceIds) ? serviceIds : [],
+    p_notes: String(notes || "").trim(),
+    p_initial_status: initialStatus,
+    p_include_room_charge: Boolean(includeRoomCharge),
+  });
+  if (error) {
+    throw new Error(error.message || "Failed to convert enquiry to reservation.");
+  }
+  return data;
+}

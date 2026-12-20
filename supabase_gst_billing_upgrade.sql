@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS public.billing_settings (
     business_name TEXT NOT NULL DEFAULT 'Mulberry Homestays',
     address TEXT NOT NULL DEFAULT 'Bailpokhra, Ramnagar, Nainital, Uttarakhand, India',
     email TEXT NOT NULL DEFAULT 'mulberryhomestay33@gmail.com',
-    whatsapp_number TEXT NOT NULL DEFAULT '918743037575',
+    whatsapp_number TEXT NOT NULL DEFAULT '919410984384',
     website_url TEXT NOT NULL DEFAULT 'https://mulberryhomestay.vercel.app',
     state_name TEXT NOT NULL DEFAULT 'Uttarakhand',
     state_code TEXT NOT NULL DEFAULT '05',

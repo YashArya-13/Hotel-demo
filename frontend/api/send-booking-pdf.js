@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { CONTACT_INFO } from "../src/config/contactConfig.js";
 
 // In-memory rate limit & idempotency store per serverless container
 const rateBucket = new Map();
@@ -8,11 +9,11 @@ const RATE_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_REQUESTS_PER_WINDOW = 10;
 const MAX_PDF_BASE64_CHARS = 3_500_000; // ~2.5 MB binary cap
 
-const OFFICIAL_BUSINESS_NAME = "Mulberry Homestays";
-const OFFICIAL_EMAIL = "mulberryhomestay33@gmail.com";
-const OFFICIAL_WHATSAPP = "918743037575";
-const OFFICIAL_PHONE_DISPLAY = "+91 8743037575";
-const OFFICIAL_LOCATION = "Bailpokhra, Ramnagar, Nainital, Uttarakhand, India";
+const OFFICIAL_BUSINESS_NAME = CONTACT_INFO.businessName;
+const OFFICIAL_EMAIL = CONTACT_INFO.email;
+const OFFICIAL_WHATSAPP = CONTACT_INFO.whatsappDigits;
+const OFFICIAL_PHONE_DISPLAY = CONTACT_INFO.whatsappDisplay;
+const OFFICIAL_LOCATION = CONTACT_INFO.location;
 
 function normalizePhoneDigits(raw) {
   const digits = String(raw || "").replace(/\D/g, "");

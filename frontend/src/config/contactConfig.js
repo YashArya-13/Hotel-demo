@@ -22,7 +22,7 @@ export function getWebsiteUrl() {
   return normalizeSiteUrl(envUrl);
 }
 
-const OFFICIAL_WHATSAPP_DIGITS = "918743037575";
+const OFFICIAL_WHATSAPP_DIGITS = "919410984384";
 
 export function getOfficialWhatsappDigits() {
   const raw =
@@ -42,10 +42,11 @@ export const CONTACT_INFO = {
   email: "mulberryhomestay33@gmail.com",
   mailtoUrl: "mailto:mulberryhomestay33@gmail.com",
   whatsappDigits: OFFICIAL_WHATSAPP_DIGITS,
-  whatsappDisplay: "+91 8743037575",
-  phoneDisplay: "+91 8743037575",
-  telUrl: "tel:+918743037575",
-  whatsappUrl: "https://wa.me/918743037575",
+  whatsappDisplay: "+91 9410984384",
+  phoneDisplay: "+91 9410984384",
+  phoneE164: "+91-9410984384",
+  telUrl: "tel:+919410984384",
+  whatsappUrl: "https://wa.me/919410984384",
   location: "Bailpokhra, Ramnagar, Nainital, Uttarakhand, India",
   streetAddress: "Devi Mandir Road, Bailpokhra",
   addressLocality: "Ramnagar, Nainital",

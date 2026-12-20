@@ -20,7 +20,7 @@ export const PROPERTY_SEO = {
   addressRegion: CONTACT_INFO.addressRegion,
   postalCode: CONTACT_INFO.postalCode,
   addressCountry: CONTACT_INFO.addressCountry,
-  telephone: "+91-8743037575",
+  telephone: CONTACT_INFO.phoneE164 || "+91-9410984384",
   email: CONTACT_INFO.email,
   googleMapsUrl: CONTACT_INFO.googleMapsUrl,
   priceRange: "₹800 – ₹7,000",
@@ -107,17 +107,17 @@ export const ROUTE_SEO = {
     breadcrumb: "Gallery",
   },
   "/reserve": {
-    title: "Direct Booking | Rooms & Homestay Services at Mulberry Homestay",
+    title: "Quick Booking Enquiry | Rooms & Event Services at Mulberry Homestays",
     description:
-      "Reserve rooms only, book services only (Swimming Pool, Party Room, Kitty Party, Birthday Setup, Conference Room), or combine room + services with instant PDF confirmation and WhatsApp dispatch.",
+      "Send a 30-second booking enquiry for Room/Family Stay (1 BHK & 2 BHK), Swimming Pool, Birthday Celebration, Kitty Party, Party Hall, or Conference Hall at Mulberry Homestays in Bailpokhra, Ramnagar.",
     keywords:
-      "book Mulberry Homestay Ramnagar, Jim Corbett room booking, party hall booking Ramnagar, swimming pool booking Bailpokhra",
+      "book Mulberry Homestays Ramnagar, quick room enquiry Jim Corbett, party hall booking Ramnagar, swimming pool enquiry Bailpokhra",
     image: "/images/event-party-hall.webp",
     robots: "index, follow",
     priority: "0.9",
     changefreq: "weekly",
     indexable: true,
-    breadcrumb: "Reserve",
+    breadcrumb: "Quick Enquiry",
   },
   "/concierge": {
     title: "Concierge, Google Maps Directions & FAQs | Mulberry Homestay Ramnagar",
