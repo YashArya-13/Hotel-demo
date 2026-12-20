@@ -115,12 +115,12 @@ export default function Footer() {
                 onClick={() =>
                   trackEvent("directions_click", {
                     source_section: "footer_address",
-                    destination: "Mulberry Homestay",
+                    destination: "Mulberry Homestay, Corbett",
                   })
                 }
               >
-                <MapPin size={14} className="flex-shrink-0 mt-1" />
-                <span>{CONTACT_INFO.location}</span>
+                <MapPin size={14} className="flex-shrink-0 mt-1" aria-hidden="true" />
+                <span>{CONTACT_INFO.fullAddress}</span>
               </a>
               <a
                 href={HOTEL_INFO.googleMapsUrl}

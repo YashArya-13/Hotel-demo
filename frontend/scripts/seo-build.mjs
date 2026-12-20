@@ -9,6 +9,7 @@ import {
   getAllIndexableEntries,
   buildStructuredData,
 } from "../src/config/seoConfig.js";
+import { TRAVEL_GUIDES } from "../src/data/travelGuides.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -76,13 +77,14 @@ function buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode, font
       ? `<meta name="google-site-verification" content="${escapeHtml(verificationCode)}" />`
       : "",
     canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />` : "",
-    `<meta property="og:type" content="website" />`,
+    `<meta property="og:type" content="${meta.isArticle ? "article" : "website"}" />`,
     `<meta property="og:site_name" content="${escapeHtml(PROPERTY_SEO.name)}" />`,
     `<meta property="og:locale" content="en_IN" />`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
     `<meta property="og:url" content="${escapeHtml(canonicalUrl || siteUrl)}" />`,
     `<meta property="og:image" content="${escapeHtml(imageUrl)}" />`,
+    `<meta property="og:image:alt" content="${escapeHtml(meta.title)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
@@ -137,9 +139,13 @@ function injectRouteHtml(templateHtml, siteUrl, routePath, meta, verificationCod
 }
 
 function buildLlmsTxt(siteUrl) {
-  return `# Mulberry Homestay
+  const guideLines = TRAVEL_GUIDES.map(
+    (g) => `- [${g.title}](${siteUrl}/guide/${g.slug}): ${g.excerpt}`
+  ).join("\n");
 
-> Calm 10-room homestay property on Devi Mandir Road, Bail Pokhra, Ramnagar, Nainital District, Uttarakhand 263140, India — approximately 15 minutes from Jim Corbett National Park gates.
+  return `# ${PROPERTY_SEO.name}
+
+> Calm 10-room homestay property on Devi Mandir Road, Bail Pokhra, Ramnagar, Nainital District, Uttarakhand 263140, India — approximately 16.9 km from the Jim Corbett Tiger Reserve office.
 
 ## Key Property Details
 
@@ -186,6 +192,10 @@ function buildLlmsTxt(siteUrl) {
 - [Quick Booking Enquiry](${siteUrl}/reserve): Send a fast booking enquiry for Room/Family Stay, Swimming Pool, Birthday Celebration, Kitty Party, Party Hall, or Conference Hall.
 - [Concierge & FAQs](${siteUrl}/concierge): Interactive concierge, FAQs, and arrival directions.
 - [Ramnagar & Corbett Travel Guide](${siteUrl}/guide): Safari gate planning, family BHK self-kitchen tips, and Kainchi Dham road trip itineraries.
+
+## Travel Guide Articles
+
+${guideLines}
 `;
 }
 

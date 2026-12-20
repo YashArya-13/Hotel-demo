@@ -31,6 +31,7 @@ import EstateStory from "../components/EstateStory";
 import RoomCard from "../components/RoomCard";
 import SuiteModal from "../components/SuiteModal";
 import GuestReviewsSection from "../components/GuestReviewsSection";
+import LocalFaqSection from "../components/LocalFaqSection";
 import { TRAVEL_GUIDES } from "../data/travelGuides";
 import { getCardImageProps } from "../utils/responsiveImage";
 
@@ -239,7 +240,7 @@ export default function Home() {
                     <li>• Rates are per night / per person, inclusive of applicable taxes.</li>
                     <li>• Extra persons, food, and extra services may be charged additionally.</li>
                     <li>• Prior booking is recommended for parties, events, and conference room.</li>
-                    <li>• Direct confirmation via WhatsApp ({CONTACT_INFO.whatsappDisplay}) or Quick Enquiry.</li>
+                    <li>• Direct confirmation via WhatsApp ({CONTACT_INFO.whatsappDisplay}) or 30-second Quick Enquiry.</li>
                   </ul>
                 </div>
                 <Link to="/gallery" className="btn-stone-outline w-100">
@@ -421,14 +422,16 @@ export default function Home() {
             </div>
           </div>
 
+          <LocalFaqSection />
+
           <div className="p-4 p-md-5 rounded border bg-paper d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4" style={{ borderColor: "var(--line)" }}>
             <div>
-              <span className="eyebrow-label mb-1">Direct Reservation Desk</span>
+              <span className="eyebrow-label mb-1">Direct Enquiry &amp; WhatsApp Desk</span>
               <h2 className="font-serif fs-2 text-ink mb-1">
-                Book Rooms &amp; Homestay Services Directly
+                Send a Quick Booking Enquiry in 30 Seconds
               </h2>
               <p className="small text-secondary-stone mb-0">
-                Download your branded reservation PDF (rooms from {formatPrice(800)}/night), email confirmation, and send full details directly to the owner&apos;s WhatsApp.
+                Rooms from {formatPrice(800)}/night &amp; standalone event bookings — automatic email sent to our desk plus instant WhatsApp reply at {CONTACT_INFO.whatsappDisplay}.
               </p>
             </div>
             <div className="d-flex flex-wrap gap-2 flex-shrink-0">
@@ -440,7 +443,7 @@ export default function Home() {
                 onClick={() =>
                   trackEvent("directions_click", {
                     source_section: "home_cta",
-                    destination: "Mulberry Homestay",
+                    destination: "Mulberry Homestay, Corbett",
                   })
                 }
               >
@@ -450,7 +453,7 @@ export default function Home() {
                 <Sparkles size={14} /> AI Concierge
               </Link>
               <a
-                href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Homestay Owner, I would like to inquire about rooms or homestay services.")}`}
+                href={`https://wa.me/${getOwnerWhatsappNumber()}?text=${encodeURIComponent("Hello Mulberry Homestay, Corbett, I would like to inquire about rooms or homestay services.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp-subtle"
@@ -462,7 +465,7 @@ export default function Home() {
                 <Star size={14} /> Leave a Review
               </Link>
               <Link to="/reserve" className="btn-espresso">
-                Reserve Stay <ArrowRight size={14} />
+                Quick Enquiry <ArrowRight size={14} />
               </Link>
             </div>
           </div>

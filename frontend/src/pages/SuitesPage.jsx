@@ -80,12 +80,12 @@ export default function SuitesPage() {
           </div>
 
           {/* Official Services & Charges */}
-          <div className="pt-5 border-top" style={{ borderColor: "var(--line)" }}>
+          <div id="services-tariff" className="pt-5 border-top" style={{ borderColor: "var(--line)" }}>
             <div className="row align-items-end mb-4">
               <div className="col-lg-7">
-                <span className="eyebrow-label">Services &amp; Facility Charges</span>
+                <span className="eyebrow-label">Services &amp; Event Venues in Ramnagar</span>
                 <h2 className="editorial-heading">
-                  Party Hall, Pool &amp; <em>Celebration Spaces.</em>
+                  Indoor Pool, Birthday &amp; <em>Party Hall Venues.</em>
                 </h2>
               </div>
               <div className="col-lg-5 text-lg-end mt-2 mt-lg-0">

@@ -6,6 +6,7 @@ import { trackEvent } from "../utils/analytics";
 import { useCurrency } from "../context/CurrencyContext";
 import { useRouter } from "../context/RouterContext";
 import PageHeader from "../components/PageHeader";
+import { LOCAL_FAQS } from "../data/localFaqs";
 
 const INITIAL_MESSAGE = {
   sender: "concierge",
@@ -31,28 +32,7 @@ export default function ConciergePage() {
     "Dining & in-house kitchen meals",
   ];
 
-  const faqs = [
-    {
-      q: "Where is Mulberry Homestays located and how do we arrive?",
-      a: "In Bailpokhra, Ramnagar, Nainital, Uttarakhand — 15 minutes from Ramnagar railway station and key Jim Corbett gates. Pantnagar Airport is ~78 km away and New Delhi is ~245 km via expressway.",
-    },
-    {
-      q: "Do you arrange Jim Corbett Tiger Safari permits?",
-      a: "Yes. Our desk coordinates jeep permits and naturalists for Dhikala, Bijrani, Jhirna, and Durga Devi zones. Please share photo IDs 15–30 days prior.",
-    },
-    {
-      q: "What are check-in, check-out, kitchen & dining arrangements?",
-      a: "Check-in begins at 2:00 PM and check-out is at 11:00 AM. Family 1 BHK & 2 BHK rooms include a private Guests Self Kitchen, and daily home-style breakfast, lunch & dinner dishes are served on our weekly menu.",
-    },
-    {
-      q: "Do you have swimming pool, parking & event spaces?",
-      a: "Yes. We provide gated courtyard parking, Wi-Fi, an indoor swimming pool (₹150/person on demand), and dedicated Party, Kitty, Birthday, and Conference spaces.",
-    },
-    {
-      q: "How does online booking confirmation work?",
-      a: "Submitting the Reservation form generates your printable Stay Folio instantly with zero advance fee and forwards all stay details straight to the owner's WhatsApp.",
-    },
-  ];
+  const faqs = LOCAL_FAQS;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -233,12 +213,15 @@ export default function ConciergePage() {
                     className="d-flex align-items-start gap-2 text-decoration-none text-secondary-stone"
                   >
                     <MapPin size={15} className="text-accent flex-shrink-0 mt-1" />
-                    <span>{HOTEL_INFO.address}</span>
+                    <span>{CONTACT_INFO.fullAddress}</span>
                   </a>
-                  <div className="d-flex align-items-center gap-2">
+                  <a
+                    href={CONTACT_INFO.telUrl}
+                    className="d-flex align-items-center gap-2 text-decoration-none text-secondary-stone"
+                  >
                     <Phone size={15} className="text-accent" />
-                    <span>{HOTEL_INFO.phone}</span>
-                  </div>
+                    <span>{CONTACT_INFO.phoneDisplay}</span>
+                  </a>
                 </div>
                 <div className="d-flex flex-column gap-2">
                   <a

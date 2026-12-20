@@ -54,24 +54,24 @@ export default function Hero({ rooms }) {
         <div className="row">
           <div className="col-lg-8">
             <span className="x-small text-uppercase tracking-wide d-block mb-2" style={{ opacity: 0.85 }}>
-              Bailpokhra · Ramnagar · Jim Corbett
+              Devi Mandir Road · Bail Pokhra · Ramnagar · Jim Corbett
             </span>
 
             <h1 className="hero-display">
-              Mulberry Homestay.<br />
-              <em>Rooms, Events &amp; Serenity.</em>
+              Mulberry Homestay, Corbett.<br />
+              <em>Family Stays, Pool &amp; Events.</em>
             </h1>
 
             <p className="hero-lead mb-4">
-              Family 1 &amp; 2 BHK suites with self-kitchen, A.C. &amp; Non-A.C. rooms, indoor swimming pool, and celebration halls — 15 minutes from Jim Corbett National Park.
+              Homestay in Bailpokhra, Ramnagar near Jim Corbett National Park — 1 &amp; 2 BHK family suites with self-kitchen, affordable AC/Non-AC rooms, indoor swimming pool &amp; party halls.
             </p>
 
             <div className="d-flex flex-wrap gap-3">
               <Link to="/reserve" className="btn-hero-light">
-                Reserve Room or Event <ArrowRight size={14} />
+                Send Quick Enquiry <ArrowRight size={14} />
               </Link>
               <Link to="/suites" className="btn-hero-ghost">
-                View Tariff &amp; Services
+                Rooms &amp; Event Tariff
               </Link>
             </div>
           </div>

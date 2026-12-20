@@ -1,5 +1,6 @@
 import React from "react";
 import { getCardImageProps } from "../utils/responsiveImage";
+import { Link } from "../context/RouterContext";
 
 export default function EstateStory() {
   const highlights = [
@@ -67,15 +68,31 @@ export default function EstateStory() {
           </div>
 
           <div className="col-lg-6 ps-lg-5">
-            <span className="eyebrow-label">Welcome to Mulberry Homestay</span>
+            <span className="eyebrow-label">Homestay in Bailpokhra, Ramnagar</span>
             <h2 className="editorial-heading mb-4">
-              Warm Family Stays in the <em>Foothills of Kumaon.</em>
+              Family Homestay Near <em>Jim Corbett National Park.</em>
             </h2>
             <p className="text-secondary-stone mb-3">
-              Set in peaceful Bailpokhra near Jim Corbett National Park, Mulberry Homestay offers everything from budget solo sharing beds to full 1 BHK and 2 BHK family suites with private Guests Self Kitchens.
+              Set on Devi Mandir Road in peaceful Bail Pokhra, Ramnagar, Mulberry Homestay offers{" "}
+              <Link to="/suites" className="text-accent fw-semibold text-decoration-none">
+                affordable rooms (from ₹800/night) and 1 BHK &amp; 2 BHK family suites with kitchen near Jim Corbett
+              </Link>
+              .
             </p>
             <p className="text-secondary-stone mb-4">
-              Enjoy gated courtyard parking, high-speed Wi-Fi, an indoor swimming pool, home-style Monday-to-Sunday meals, and spacious celebration &amp; conference halls.
+              Enjoy gated courtyard parking, Wi-Fi, an{" "}
+              <Link to="/experiences?tab=grounds" className="text-accent fw-semibold text-decoration-none">
+                indoor swimming pool in Ramnagar
+              </Link>
+              ,{" "}
+              <Link to="/dining" className="text-accent fw-semibold text-decoration-none">
+                home-style daily meals
+              </Link>
+              , and dedicated{" "}
+              <Link to="/suites#services-tariff" className="text-accent fw-semibold text-decoration-none">
+                birthday party, kitty party &amp; conference venues
+              </Link>
+              .
             </p>
 
             <div className="row g-4 pt-3 border-top" style={{ borderColor: "var(--line)" }}>

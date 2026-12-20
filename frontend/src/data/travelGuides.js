@@ -149,9 +149,9 @@ export const TRAVEL_GUIDES = [
       "Book celebration spaces, team conference rooms, and indoor swimming pool sessions either alongside an overnight room stay or as standalone day-use bookings.",
     sections: [
       {
-        heading: "Standalone Service Booking or Full 10-Room Takeover",
+        heading: "Standalone Event Bookings or Full 10-Room Takeover",
         paragraphs: [
-          "Our reservation system lets you book Room Only, Room + Services, or Services Only directly online — ideal for local families in Ramnagar, Haldwani, and Kaladhungi planning daytime celebrations as well as outstation retreat groups.",
+          "Our Quick Booking Enquiry page (/reserve) lets both outstation groups and local families from Ramnagar, Haldwani, and Kaladhungi enquire for Rooms/Family Stay, Swimming Pool, Birthday Celebration, Kitty Party, Party Hall, or Conference Hall in 30 seconds.",
         ],
         bullets: [
           "Conference Room (₹5,000 flat) — Team meetings, workshops, and discussions for up to 10 persons.",
@@ -168,8 +168,89 @@ export const TRAVEL_GUIDES = [
       },
     ],
     cta: {
-      label: "Book Event or Services Online",
+      label: "Send Event or Venue Enquiry",
       to: "/reserve",
+    },
+  },
+  {
+    slug: "where-to-stay-near-jim-corbett-national-park",
+    title: "Where to Stay Near Jim Corbett National Park: Quiet Bailpokhra vs. Crowded Highway Resorts",
+    seoTitle: "Where to Stay Near Jim Corbett National Park | Mulberry Homestay",
+    metaDescription:
+      "Compare peaceful homestays in Bailpokhra, Ramnagar with highway hotels: transparent ₹800–₹7,000 rooms, 1 BHK & 2 BHK self-kitchen suites, indoor pool & easy safari access.",
+    keywords:
+      "where to stay near Jim Corbett, homestay in Ramnagar, affordable accommodation in Ramnagar, family homestay Bailpokhra",
+    category: "Stay Guide",
+    readingTime: "4 min read",
+    publishedAt: "2026-12-20",
+    image: "/images/suite-deluxe.webp",
+    imageAlt:
+      "Clean family suite and bedroom interior at Mulberry Homestay, Corbett near Ramnagar",
+    excerpt:
+      "Find out why families, wildlife travelers, and weekend groups choose peaceful Bail Pokhra in Ramnagar over noisy highway hotels when visiting Jim Corbett National Park.",
+    sections: [
+      {
+        heading: "Benefits of Choosing a Family Homestay in Bail Pokhra, Ramnagar",
+        paragraphs: [
+          "Travellers visiting Jim Corbett National Park often look for clean rooms without high resort markups. Located on Devi Mandir Road in Bail Pokhra, Mulberry Homestay gives you peaceful residential greenery while staying approximately 16.9 km (around 24 minutes) from the Jim Corbett Tiger Reserve office.",
+          "Unlike rigid commercial hotels, families have access to warm home-style meals, an indoor swimming pool on demand (₹150/person), and gated courtyard parking inside the property.",
+        ],
+      },
+      {
+        heading: "Matching Every Budget from ₹800 to ₹7,000 Per Night",
+        paragraphs: [
+          "Our 10-room homestay serves solo guests, couples, and extended families under one roof with transparent pricing inclusive of applicable taxes:",
+        ],
+        bullets: [
+          "Budget & Sharing: Single Bed in Room (₹800/night) and Single Room Basic (₹2,000/night).",
+          "Private Comfort: Single Room Non-A.C. (₹3,000/night) and Deluxe Single Room with A.C. (₹4,000/night).",
+          "Self-Kitchen Family Wings: Family Room 1 BHK (₹4,500/night) & Family Room 2 BHK (₹7,000/night).",
+        ],
+      },
+    ],
+    cta: {
+      label: "Compare All 10-Room Tariffs",
+      to: "/suites",
+    },
+  },
+  {
+    slug: "how-to-reach-mulberry-homestay-ramnagar",
+    title: "How to Reach Mulberry Homestay, Corbett (Bail Pokhra, Ramnagar)",
+    seoTitle: "How to Reach Mulberry Homestay, Corbett | Ramnagar Directions Guide",
+    metaDescription:
+      "Road, rail & Google Maps directions to Mulberry Homestay, Corbett at Devi Mandir Road, Bail Pokhra, Ramnagar, Uttarakhand 263140. Nearby attractions and arrival timings.",
+    keywords:
+      "how to reach Mulberry Homestay, Bail Pokhra Ramnagar address, homestay near Ramnagar railway station, Corbett homestay directions",
+    category: "Directions & Arrival",
+    readingTime: "3 min read",
+    publishedAt: "2026-12-20",
+    image: "/images/hotel-exterior.webp",
+    imageAlt:
+      "Mulberry Homestay entrance and terraced garden lawn on Devi Mandir Road, Bail Pokhra, Ramnagar",
+    excerpt:
+      "Step-by-step arrival guide to Devi Mandir Road, Bail Pokhra, Ramnagar 263140 with verified distances to Corbett Falls, Kaladhungi, Ramnagar station & Google Maps pin.",
+    sections: [
+      {
+        heading: "Verified Property Address & Arrival Landmarks",
+        paragraphs: [
+          "Mulberry Homestay, Corbett is situated at Devi Mandir Road, Bail Pokhra, Ramnagar, Nainital District, Uttarakhand 263140, India. Gated brick-paved parking is available on-site for cars and group travellers.",
+        ],
+        bullets: [
+          "By Road (Kaladhungi–Bail Pokhra Belt): Located along the calm Bail Pokhra–Ramnagar corridor, approx. 10.2 km (~11 min) from Corbett Falls and 13.7 km (~17 min) from Jim Corbett Museum, Kaladhungi.",
+          "From Jim Corbett Reserve / Ramnagar Side: Approx. 16.9 km (~24 min drive) from the Jim Corbett Tiger Reserve office in Ramnagar and 29.8 km (~49 min) from Garjiya Devi Temple.",
+          "Check-In & Late Arrival Support: Standard check-in starts at 10:00 AM and check-out is at 11:00 AM. Share your live arrival time on WhatsApp (+91 9410984384) for quick reception coordination.",
+        ],
+      },
+      {
+        heading: "Explore Naini Lake & Kainchi Dham on the Way",
+        paragraphs: [
+          "Travellers combining Jim Corbett with the Kumaon hills can continue from Bail Pokhra toward Nainital / Naini Lake (approx. 46.2 km, ~1 hr 19 min) and Kainchi Dham (approx. 63.6 km, ~1 hr 58 min) as scenic day trips.",
+        ],
+      },
+    ],
+    cta: {
+      label: "Open Live Google Maps & Route Hub",
+      to: "/attractions",
     },
   },
 ];

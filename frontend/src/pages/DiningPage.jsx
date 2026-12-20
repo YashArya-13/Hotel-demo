@@ -3,6 +3,7 @@ import { Utensils, ChefHat, Flame, ArrowRight, Sun, Droplet, Calendar } from "lu
 import { WEEKLY_MENU, fetchWeeklyMenu } from "../services/hotelService";
 import { Link } from "../context/RouterContext";
 import PageHeader from "../components/PageHeader";
+import { getCardImageProps } from "../utils/responsiveImage";
 
 export default function DiningPage() {
   const [weeklyMenu, setWeeklyMenu] = useState(WEEKLY_MENU);
@@ -70,7 +71,12 @@ export default function DiningPage() {
                 <div key={v.title} className="col-lg-4 col-md-6">
                   <div className="soneva-card h-100 d-flex flex-column">
                     <div className="soneva-media">
-                      <img src={v.image} alt={v.title} loading="lazy" />
+                      <img
+                        {...getCardImageProps(v.image)}
+                        alt={`${v.title} at Mulberry Homestay, Corbett in Bailpokhra, Ramnagar`}
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <span className="soneva-tag">{v.subtitle}</span>
                     </div>
                     <div className="p-4 d-flex flex-column flex-grow-1">

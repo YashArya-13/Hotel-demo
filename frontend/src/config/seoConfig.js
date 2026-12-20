@@ -5,6 +5,7 @@ import {
   getWebsiteUrl,
 } from "./contactConfig.js";
 import { TRAVEL_GUIDES, getGuideBySlug } from "../data/travelGuides.js";
+import { LOCAL_FAQS } from "../data/localFaqs.js";
 
 export { DEFAULT_SITE_URL, normalizeSiteUrl };
 
@@ -13,8 +14,8 @@ export function getConfiguredSiteUrl() {
 }
 
 export const PROPERTY_SEO = {
-  name: CONTACT_INFO.businessName,
-  legalName: CONTACT_INFO.legalName,
+  name: CONTACT_INFO.seoBusinessName || "Mulberry Homestay, Corbett",
+  legalName: CONTACT_INFO.alternateName || CONTACT_INFO.businessName,
   streetAddress: CONTACT_INFO.streetAddress,
   addressLocality: CONTACT_INFO.addressLocality,
   addressRegion: CONTACT_INFO.addressRegion,
@@ -29,11 +30,11 @@ export const PROPERTY_SEO = {
 
 export const ROUTE_SEO = {
   "/": {
-    title: "Mulberry Homestay | 10-Room Retreat in Bailpokhra, Ramnagar near Jim Corbett",
+    title: "Mulberry Homestay, Corbett | Family Homestay in Bailpokhra, Ramnagar",
     description:
-      "Book Mulberry Homestay in Bailpokhra, Ramnagar, Uttarakhand — 10-room family property 15 minutes from Jim Corbett National Park with 1 & 2 BHK self-kitchen suites, AC/Non-AC rooms, indoor swimming pool & event halls.",
+      "Mulberry Homestay, Corbett on Devi Mandir Road, Bail Pokhra, Ramnagar — family homestay near Jim Corbett with 1 BHK & 2 BHK self-kitchen suites, affordable rooms (₹800+), indoor swimming pool & party halls.",
     keywords:
-      "Mulberry Homestay, Ramnagar homestay, Jim Corbett National Park hotel, Bailpokhra stay, Uttarakhand family homestay, 1 BHK 2 BHK self kitchen Ramnagar, swimming pool homestay Corbett",
+      "Homestay in Ramnagar, Homestay near Jim Corbett, Family homestay in Ramnagar, Homestay in Bailpokhra, Homestay with swimming pool in Ramnagar, Family suites with kitchen near Jim Corbett, Affordable accommodation in Ramnagar, Birthday party and event venues in Ramnagar",
     image: "/images/homestay-exterior.webp",
     robots: "index, follow",
     priority: "1.0",
@@ -42,11 +43,11 @@ export const ROUTE_SEO = {
     breadcrumb: "Home",
   },
   "/suites": {
-    title: "Rooms, Family BHK Suites & Services | Mulberry Homestay Ramnagar",
+    title: "1 BHK & 2 BHK Family Suites, Affordable Rooms & Event Venues | Mulberry Homestay Ramnagar",
     description:
-      "Transparent tariffs across our 10-room property in Bailpokhra, Ramnagar: Single Bed (₹800), Basic & Classic Rooms, Deluxe AC, 1 BHK & 2 BHK with Guests Self Kitchen, plus Swimming Pool, Party, Birthday & Conference rooms.",
+      "Compare affordable accommodation in Ramnagar from ₹800/night and 1 BHK & 2 BHK family suites with kitchen near Jim Corbett, plus indoor swimming pool (₹150), birthday setup, kitty party & conference halls.",
     keywords:
-      "Mulberry Homestay room tariff, 1 BHK family room Ramnagar, 2 BHK homestay Jim Corbett, conference room Ramnagar, swimming pool Bailpokhra",
+      "1 BHK and 2 BHK family suites Ramnagar, Family suites with kitchen near Jim Corbett, Affordable accommodation in Ramnagar, Birthday party and event venues in Ramnagar, Homestay with swimming pool in Ramnagar",
     image: "/images/suite-deluxe.webp",
     robots: "index, follow",
     priority: "0.9",
@@ -237,7 +238,7 @@ export function buildStructuredData(siteUrl, pathname = "/") {
     "@type": "Organization",
     "@id": `${siteUrl}/#organization`,
     name: PROPERTY_SEO.name,
-    legalName: PROPERTY_SEO.legalName,
+    alternateName: PROPERTY_SEO.legalName,
     url: siteUrl,
     logo: `${siteUrl}/logo.svg`,
     email: PROPERTY_SEO.email,
@@ -267,7 +268,7 @@ export function buildStructuredData(siteUrl, pathname = "/") {
     "@type": ["LodgingBusiness", "Hotel"],
     "@id": `${siteUrl}/#lodging`,
     name: PROPERTY_SEO.name,
-    legalName: PROPERTY_SEO.legalName,
+    alternateName: PROPERTY_SEO.legalName,
     url: siteUrl,
     parentOrganization: { "@id": `${siteUrl}/#organization` },
     image: [
@@ -275,6 +276,7 @@ export function buildStructuredData(siteUrl, pathname = "/") {
       `${siteUrl}/images/suite-deluxe.webp`,
       `${siteUrl}/images/swimming-pool.webp`,
       `${siteUrl}/images/dining-terrace.webp`,
+      `${siteUrl}/images/conference-room.webp`,
     ],
     description: ROUTE_SEO["/"].description,
     telephone: PROPERTY_SEO.telephone,
@@ -286,17 +288,41 @@ export function buildStructuredData(siteUrl, pathname = "/") {
     checkoutTime: "11:00",
     hasMap: PROPERTY_SEO.googleMapsUrl,
     address: postalAddress,
+    areaServed: [
+      "Ramnagar",
+      "Bail Pokhra",
+      "Jim Corbett National Park",
+      "Kaladhungi",
+      "Nainital",
+    ],
     amenityFeature: [
+      { "@type": "LocationFeatureSpecification", name: "1 BHK & 2 BHK Family Suites with Self Kitchen", value: true },
+      { "@type": "LocationFeatureSpecification", name: "AC and Non-AC Rooms", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Indoor Swimming Pool (On Demand)", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Birthday Party, Kitty Party & Event Halls", value: true },
+      { "@type": "LocationFeatureSpecification", name: "Conference Room", value: true },
       { "@type": "LocationFeatureSpecification", name: "Wi-Fi Available", value: true },
       { "@type": "LocationFeatureSpecification", name: "Gated On-Site Parking", value: true },
-      { "@type": "LocationFeatureSpecification", name: "Guests Self Kitchen (1 & 2 BHK)", value: true },
-      { "@type": "LocationFeatureSpecification", name: "Indoor Swimming Pool (On Demand)", value: true },
       { "@type": "LocationFeatureSpecification", name: "Home-Style Daily Meals", value: true },
-      { "@type": "LocationFeatureSpecification", name: "Conference & Party Spaces", value: true },
     ],
   };
 
   const schemas = [organizationSchema, websiteSchema, lodgingSchema];
+
+  if (cleanPath === "/" || cleanPath === "/concierge") {
+    schemas.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: LOCAL_FAQS.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.a,
+        },
+      })),
+    });
+  }
 
   if (route.isArticle && route.article) {
     schemas.push({

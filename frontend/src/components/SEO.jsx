@@ -83,13 +83,14 @@ export default function SEO({
     upsertCanonical(canonicalUrl);
 
     // Open Graph
-    upsertMetaTag("property", "og:type", "website");
-    upsertMetaTag("property", "og:site_name", "Mulberry Homestay");
+    upsertMetaTag("property", "og:type", defaults.isArticle ? "article" : "website");
+    upsertMetaTag("property", "og:site_name", "Mulberry Homestay, Corbett");
     upsertMetaTag("property", "og:locale", "en_IN");
     upsertMetaTag("property", "og:title", finalTitle);
     upsertMetaTag("property", "og:description", finalDescription);
     upsertMetaTag("property", "og:url", canonicalUrl || siteUrl);
     upsertMetaTag("property", "og:image", finalImageUrl);
+    upsertMetaTag("property", "og:image:alt", finalTitle);
 
     // Twitter Card
     upsertMetaTag("name", "twitter:card", "summary_large_image");
