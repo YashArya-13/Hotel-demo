@@ -1,37 +1,40 @@
 import { useEffect } from "react";
 import {
   getConfiguredSiteUrl,
+  getCanonicalUrl,
   getRouteSeo,
   buildStructuredData,
 } from "../config/seoConfig";
 import { trackPageView } from "../utils/analytics";
 
 function upsertMetaTag(attrName, attrValue, content) {
-  let el = document.head.querySelector(`meta[${attrName}="${attrValue}"]`);
+  const matches = Array.from(document.head.querySelectorAll(`meta[${attrName}="${attrValue}"]`));
   if (!content) {
-    if (el) el.remove();
+    matches.forEach((node) => node.remove());
     return;
   }
-  if (!el) {
-    el = document.createElement("meta");
-    el.setAttribute(attrName, attrValue);
+  const el = matches[0] || document.createElement("meta");
+  matches.slice(1).forEach((dup) => dup.remove());
+  el.setAttribute(attrName, attrValue);
+  el.setAttribute("content", content);
+  if (!el.parentNode) {
     document.head.appendChild(el);
   }
-  el.setAttribute("content", content);
 }
 
 function upsertCanonical(href) {
-  let el = document.head.querySelector('link[rel="canonical"]');
+  const matches = Array.from(document.head.querySelectorAll('link[rel="canonical"]'));
   if (!href) {
-    if (el) el.remove();
+    matches.forEach((node) => node.remove());
     return;
   }
-  if (!el) {
-    el = document.createElement("link");
-    el.setAttribute("rel", "canonical");
+  const el = matches[0] || document.createElement("link");
+  matches.slice(1).forEach((dup) => dup.remove());
+  el.setAttribute("rel", "canonical");
+  el.setAttribute("href", href);
+  if (!el.parentNode) {
     document.head.appendChild(el);
   }
-  el.setAttribute("href", href);
 }
 
 export default function SEO({
@@ -57,9 +60,7 @@ export default function SEO({
       ? finalImagePath
       : `${siteUrl}${finalImagePath}`;
     const finalRobots = noindex ? "noindex, nofollow" : robots || defaults.robots || "index, follow";
-    const canonicalUrl = noindex
-      ? ""
-      : `${siteUrl}${cleanPath === "/" ? "" : cleanPath}`;
+    const canonicalUrl = noindex ? "" : getCanonicalUrl(siteUrl, cleanPath);
 
     document.title = finalTitle;
 
@@ -88,7 +89,7 @@ export default function SEO({
     upsertMetaTag("property", "og:locale", "en_IN");
     upsertMetaTag("property", "og:title", finalTitle);
     upsertMetaTag("property", "og:description", finalDescription);
-    upsertMetaTag("property", "og:url", canonicalUrl || siteUrl);
+    upsertMetaTag("property", "og:url", canonicalUrl || getCanonicalUrl(siteUrl, "/"));
     upsertMetaTag("property", "og:image", finalImageUrl);
     upsertMetaTag("property", "og:image:alt", finalTitle);
 

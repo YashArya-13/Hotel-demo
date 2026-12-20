@@ -75,14 +75,14 @@ export default function EstateStory() {
             <p className="text-secondary-stone mb-3">
               Set on Devi Mandir Road in peaceful Bail Pokhra, Ramnagar, Mulberry Homestay offers{" "}
               <Link to="/suites" className="text-accent fw-semibold text-decoration-none">
-                affordable rooms (from ₹800/night) and 1 BHK &amp; 2 BHK family suites with kitchen near Jim Corbett
-              </Link>
-              .
+                affordable rooms (from ₹800/night) and 1 &amp; 2 BHK family rooms with kitchen in Ramnagar
+              </Link>{" "}
+              near Jim Corbett National Park.
             </p>
             <p className="text-secondary-stone mb-4">
-              Enjoy gated courtyard parking, Wi-Fi, an{" "}
+              Enjoy gated courtyard parking, Wi-Fi, a calm{" "}
               <Link to="/experiences?tab=grounds" className="text-accent fw-semibold text-decoration-none">
-                indoor swimming pool in Ramnagar
+                homestay with swimming pool in Jim Corbett
               </Link>
               ,{" "}
               <Link to="/dining" className="text-accent fw-semibold text-decoration-none">

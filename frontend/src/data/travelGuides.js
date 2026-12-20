@@ -2,9 +2,9 @@ export const TRAVEL_GUIDES = [
   {
     slug: "jim-corbett-safari-gates-from-bailpokhra",
     title: "How to Plan Your Jim Corbett Safari Stay from Bailpokhra, Ramnagar",
-    seoTitle: "Jim Corbett Safari Guide from Bailpokhra, Ramnagar | Mulberry Homestays",
+    seoTitle: "Jim Corbett Safari Stay Guide, Ramnagar | Mulberry Homestay",
     metaDescription:
-      "Plan early-morning Jim Corbett National Park safari zones from Mulberry Homestays in Bailpokhra, Ramnagar — just 15 minutes from the reserve gates.",
+      "Plan early-morning Jim Corbett National Park safari zones from Mulberry Homestay in Bailpokhra, Ramnagar — just 15 minutes from the reserve gates.",
     keywords:
       "Jim Corbett safari stay Ramnagar, Bailpokhra homestay near Dhikala gate, Bijrani Jhirna morning safari stay Uttarakhand",
     category: "Safari Planning",
@@ -51,7 +51,7 @@ export const TRAVEL_GUIDES = [
     title: "Why Families Choose 1 BHK & 2 BHK Suites with Guests Self Kitchen near Corbett",
     seoTitle: "1 BHK & 2 BHK Self-Kitchen Family Homestay in Ramnagar | Mulberry",
     metaDescription:
-      "Discover the comfort of 1 BHK (₹4,500) and 2 BHK (₹7,000) family suites with private Guests Self Kitchen, hall seating, and gated parking in Bailpokhra, Ramnagar.",
+      "Discover the comfort of 1 BHK (₹4,500) and 2 BHK (₹7,000) family suites with private Guests Self Kitchen, hall seating, and gated parking in Ramnagar.",
     keywords:
       "family homestay with kitchen Ramnagar, 1 BHK 2 BHK stay Jim Corbett, self cooking homestay Bailpokhra Uttarakhand",
     category: "Family Stays",
@@ -89,9 +89,9 @@ export const TRAVEL_GUIDES = [
   {
     slug: "ramnagar-kainchi-dham-nainital-road-trip-itinerary",
     title: "2-to-3 Day Ramnagar, Garjiya Devi, Naini Lake & Kainchi Dham Circuit",
-    seoTitle: "Ramnagar, Nainital & Kainchi Dham Road Trip Itinerary | Mulberry Homestays",
+    seoTitle: "Ramnagar, Nainital & Kainchi Dham Itinerary | Mulberry Homestay",
     metaDescription:
-      "Use Bailpokhra, Ramnagar as a calm base for Corbett Falls (10.2 km), Corbett Museum (13.7 km), Garjiya Temple (29.8 km), Naini Lake (46.2 km) & Kainchi Dham (63.6 km).",
+      "Stay in Bailpokhra, Ramnagar to visit Corbett Falls (10.2 km), Corbett Museum (13.7 km), Garjiya Temple (29.8 km), Naini Lake and Kainchi Dham.",
     keywords:
       "Kainchi Dham from Ramnagar, Nainital sightseeing from Bailpokhra, Garjiya Devi Temple Corbett Falls itinerary",
     category: "Local Itineraries",
@@ -134,9 +134,9 @@ export const TRAVEL_GUIDES = [
   {
     slug: "group-retreats-pool-celebrations-bailpokhra",
     title: "Hosting Family Reunions, Kitty Parties, Birthdays & Conferences in Ramnagar",
-    seoTitle: "Event Hall, Kitty Party, Birthday & Conference Venue in Ramnagar | Mulberry",
+    seoTitle: "Event Hall, Kitty Party, Birthday & Conference Venue | Mulberry",
     metaDescription:
-      "Book dedicated spaces at Mulberry Homestays Bailpokhra: Party Room (₹3,000), Kitty Party (₹3,000), Birthday Setup (₹2,500), Conference Room (₹5,000) & Indoor Pool.",
+      "Book event spaces at Mulberry Homestay in Bailpokhra: Party Room (₹3,000), Kitty Party (₹3,000), Birthday Setup (₹2,500), Conference Room & Indoor Pool.",
     keywords:
       "party hall Ramnagar, conference room Bailpokhra, birthday celebration venue near Jim Corbett, swimming pool booking Ramnagar",
     category: "Events & Pool",
@@ -177,7 +177,7 @@ export const TRAVEL_GUIDES = [
     title: "Where to Stay Near Jim Corbett National Park: Quiet Bailpokhra vs. Crowded Highway Resorts",
     seoTitle: "Where to Stay Near Jim Corbett National Park | Mulberry Homestay",
     metaDescription:
-      "Compare peaceful homestays in Bailpokhra, Ramnagar with highway hotels: transparent ₹800–₹7,000 rooms, 1 BHK & 2 BHK self-kitchen suites, indoor pool & easy safari access.",
+      "Compare quiet homestays in Bailpokhra, Ramnagar with highway hotels: ₹800–₹7,000 rooms, 1 & 2 BHK self-kitchen suites, indoor pool & safari access.",
     keywords:
       "where to stay near Jim Corbett, homestay in Ramnagar, affordable accommodation in Ramnagar, family homestay Bailpokhra",
     category: "Stay Guide",
@@ -216,9 +216,9 @@ export const TRAVEL_GUIDES = [
   {
     slug: "how-to-reach-mulberry-homestay-ramnagar",
     title: "How to Reach Mulberry Homestay, Corbett (Bail Pokhra, Ramnagar)",
-    seoTitle: "How to Reach Mulberry Homestay, Corbett | Ramnagar Directions Guide",
+    seoTitle: "How to Reach Mulberry Homestay, Corbett | Ramnagar Directions",
     metaDescription:
-      "Road, rail & Google Maps directions to Mulberry Homestay, Corbett at Devi Mandir Road, Bail Pokhra, Ramnagar, Uttarakhand 263140. Nearby attractions and arrival timings.",
+      "Road, rail & Google Maps directions to Mulberry Homestay, Corbett at Devi Mandir Road, Bail Pokhra, Ramnagar, Uttarakhand 263140 with arrival timings.",
     keywords:
       "how to reach Mulberry Homestay, Bail Pokhra Ramnagar address, homestay near Ramnagar railway station, Corbett homestay directions",
     category: "Directions & Arrival",

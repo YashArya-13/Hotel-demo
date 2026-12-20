@@ -294,9 +294,9 @@ async function sendEmailWithPdf({
 
     const appDomain = (() => {
       try {
-        return new URL(process.env.VITE_SITE_URL || "https://mulberryhomestay.vercel.app").hostname;
+        return new URL(process.env.VITE_SITE_URL || "https://www.mulberrycorbetthomestay.com").hostname;
       } catch {
-        return "mulberryhomestay.vercel.app";
+        return "www.mulberrycorbetthomestay.com";
       }
     })();
 

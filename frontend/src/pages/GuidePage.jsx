@@ -94,7 +94,7 @@ export default function GuidePage({ slug = "" }) {
                         Plan Your Visit
                       </div>
                       <p className="small text-secondary-stone mb-0">
-                        Book directly on our website with instant reservation PDF confirmation and owner WhatsApp assistance.
+                        Send a 30-second booking enquiry online with automatic owner email confirmation or message directly on WhatsApp (+91 9410984384).
                       </p>
                     </div>
                     <div className="d-flex flex-wrap gap-2 flex-shrink-0">

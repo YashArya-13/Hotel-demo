@@ -239,9 +239,9 @@ async function sendInvitationEmail({ toEmail, guestName, feedbackUrl }) {
   const replyToEmail = (process.env.REPLY_TO_EMAIL || senderEmail || OFFICIAL_EMAIL).trim();
   const appDomain = (() => {
     try {
-      return new URL(process.env.VITE_SITE_URL || "https://mulberryhomestay.vercel.app").hostname;
+      return new URL(process.env.VITE_SITE_URL || "https://www.mulberrycorbetthomestay.com").hostname;
     } catch {
-      return "mulberryhomestay.vercel.app";
+      return "www.mulberrycorbetthomestay.com";
     }
   })();
 

@@ -4,12 +4,16 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_SITE_URL,
   normalizeSiteUrl,
+  getCanonicalUrl,
   PROPERTY_SEO,
   ROUTE_SEO,
+  VERIFIED_TARIFF_OFFERS,
+  VERIFIED_SERVICE_OFFERS,
   getAllIndexableEntries,
   buildStructuredData,
 } from "../src/config/seoConfig.js";
 import { TRAVEL_GUIDES } from "../src/data/travelGuides.js";
+import { LOCAL_FAQS } from "../src/data/localFaqs.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,9 +61,8 @@ function findPrimaryLatinFontPreloads() {
 }
 
 function buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode, fontPreloads = []) {
-  const canonicalUrl = meta.indexable
-    ? `${siteUrl}${routePath === "/" ? "" : routePath}`
-    : "";
+  const canonicalUrl = meta.indexable ? getCanonicalUrl(siteUrl, routePath) : "";
+  const homeUrl = getCanonicalUrl(siteUrl, "/");
   const imageUrl = meta.image?.startsWith("http")
     ? meta.image
     : `${siteUrl}${meta.image || "/images/homestay-exterior.webp"}`;
@@ -82,7 +85,7 @@ function buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode, font
     `<meta property="og:locale" content="en_IN" />`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
-    `<meta property="og:url" content="${escapeHtml(canonicalUrl || siteUrl)}" />`,
+    `<meta property="og:url" content="${escapeHtml(canonicalUrl || homeUrl)}" />`,
     `<meta property="og:image" content="${escapeHtml(imageUrl)}" />`,
     `<meta property="og:image:alt" content="${escapeHtml(meta.title)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
@@ -105,35 +108,83 @@ function buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode, font
   return lines.join("\n    ");
 }
 
-function buildStaticSemanticShell(meta) {
+function buildStaticSemanticShell(routePath, meta) {
   if (!meta.indexable) {
     return `<div id="root"></div>`;
   }
   const navLinks = getAllIndexableEntries()
-    .filter(({ routePath }) => !routePath.startsWith("/guide/"))
-    .map(({ routePath, meta: cfg }) => `<a href="${routePath}">${escapeHtml(cfg.breadcrumb)}</a>`)
+    .filter(({ routePath: p }) => !p.startsWith("/guide/"))
+    .map(({ routePath: p, meta: cfg }) => `<a href="${p}">${escapeHtml(cfg.breadcrumb)}</a>`)
     .join(" · ");
 
-  return `<div id="root"><main style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;"><h1>${escapeHtml(
-    meta.title
-  )}</h1><p>${escapeHtml(meta.description)}</p><p>${escapeHtml(
-    `${PROPERTY_SEO.name}, ${PROPERTY_SEO.streetAddress}, ${PROPERTY_SEO.addressLocality}, ${PROPERTY_SEO.addressRegion} ${PROPERTY_SEO.postalCode}`
-  )}</p><nav aria-label="Primary">${navLinks}</nav></main></div>`;
+  const heading = meta.h1 || meta.breadcrumb || meta.title;
+  const parts = [
+    `<h1>${escapeHtml(heading)}</h1>`,
+    `<p>${escapeHtml(meta.description)}</p>`,
+    `<address>${escapeHtml(
+      `${PROPERTY_SEO.name}, ${PROPERTY_SEO.streetAddress}, ${PROPERTY_SEO.addressLocality}, ${PROPERTY_SEO.addressRegion} ${PROPERTY_SEO.postalCode}, India`
+    )} · WhatsApp / Phone: ${escapeHtml(PROPERTY_SEO.telephone.replace("+91-", "+91 "))} · Email: ${escapeHtml(
+      PROPERTY_SEO.email
+    )}</address>`,
+  ];
+
+  if (routePath === "/" || routePath === "/suites") {
+    const roomItems = VERIFIED_TARIFF_OFFERS.map(
+      (r) => `<li>${escapeHtml(r.name)} — ₹${r.price.toLocaleString("en-IN")} / ${escapeHtml(r.unit)}</li>`
+    ).join("");
+    const serviceItems = VERIFIED_SERVICE_OFFERS.map(
+      (s) => `<li>${escapeHtml(s.name)} — ₹${s.price.toLocaleString("en-IN")} / ${escapeHtml(s.unit)}</li>`
+    ).join("");
+    parts.push(
+      `<section><h2>Room Tariffs (Inclusive of Applicable Taxes)</h2><ul>${roomItems}</ul></section>`,
+      `<section><h2>Homestay Pool &amp; Event Services</h2><ul>${serviceItems}</ul></section>`
+    );
+  }
+
+  if (routePath === "/" || routePath === "/concierge") {
+    const faqItems = LOCAL_FAQS.map(
+      (item) => `<article><h3>${escapeHtml(item.q)}</h3><p>${escapeHtml(item.a)}</p></article>`
+    ).join("");
+    parts.push(`<section><h2>Frequently Asked Questions</h2>${faqItems}</section>`);
+  }
+
+  if (meta.isArticle && meta.article) {
+    const articleSections = (meta.article.sections || [])
+      .map((sec) => {
+        const paras = (sec.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+        const bullets =
+          Array.isArray(sec.bullets) && sec.bullets.length > 0
+            ? `<ul>${sec.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+            : "";
+        return `<section><h2>${escapeHtml(sec.heading)}</h2>${paras}${bullets}</section>`;
+      })
+      .join("");
+    parts.push(`<article><p>${escapeHtml(meta.article.excerpt)}</p>${articleSections}</article>`);
+  }
+
+  parts.push(`<nav aria-label="Primary">${navLinks}</nav>`);
+
+  return `<div id="root"><main style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">${parts.join(
+    ""
+  )}</main></div>`;
 }
 
 function injectRouteHtml(templateHtml, siteUrl, routePath, meta, verificationCode, fontPreloads = []) {
   let html = templateHtml;
 
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, "");
-  html = html.replace(/<meta\s+name="description"[\s\S]*?\/>/i, "");
-  html = html.replace(/<meta\s+name="robots"[\s\S]*?\/>/i, "");
-  html = html.replace(/<meta\s+property="og:type"[\s\S]*?\/>/i, "");
-  html = html.replace(/<meta\s+property="og:site_name"[\s\S]*?\/>/i, "");
-  html = html.replace(/<meta\s+name="twitter:card"[\s\S]*?\/>/i, "");
+  // Strip base SEO/social head tags cleanly so each prerendered route has zero duplicate/conflicting metadata
+  html = html.replace(/<title>[\s\S]*?<\/title>/gi, "");
+  html = html.replace(/<meta\s+name="(?:description|keywords|robots|googlebot)"[^>]*>/gi, "");
+  html = html.replace(/<meta\s+property="og:[^"]+"[^>]*>/gi, "");
+  html = html.replace(/<meta\s+name="twitter:[^"]+"[^>]*>/gi, "");
+  html = html.replace(/<link\s+rel="canonical"[^>]*>/gi, "");
+  if (verificationCode) {
+    html = html.replace(/<meta\s+name="google-site-verification"[^>]*>/gi, "");
+  }
 
   const headTags = buildPrerenderHeadTags(siteUrl, routePath, meta, verificationCode, fontPreloads);
   html = html.replace("</head>", `    ${headTags}\n  </head>`);
-  html = html.replace('<div id="root"></div>', buildStaticSemanticShell(meta));
+  html = html.replace('<div id="root"></div>', buildStaticSemanticShell(routePath, meta));
 
   return html;
 }
@@ -281,7 +332,7 @@ function main() {
     }
 
     if (meta.indexable) {
-      const loc = `${siteUrl}${routePath === "/" ? "" : routePath}`;
+      const loc = getCanonicalUrl(siteUrl, routePath);
       sitemapEntries.push(
         `  <url>\n    <loc>${escapeHtml(loc)}</loc>\n    <lastmod>${todayIso}</lastmod>\n    <changefreq>${meta.changefreq || "weekly"}</changefreq>\n    <priority>${meta.priority || "0.8"}</priority>\n  </url>`
       );

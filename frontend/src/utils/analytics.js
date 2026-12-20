@@ -1,11 +1,21 @@
 // Privacy-conscious Google Analytics 4 (GA4) utility.
 // Never sends guest PII (name, email, phone, notes) to analytics.
 
+const DEFAULT_GA_MEASUREMENT_ID = "G-D6N7RZ9J0D";
 let gaInitialized = false;
 
 export function getGaMeasurementId() {
-  const id = (import.meta.env.VITE_GA_MEASUREMENT_ID || "").trim();
-  return /^G-[A-Z0-9]+$/i.test(id) ? id : "";
+  const envId = (import.meta.env.VITE_GA_MEASUREMENT_ID || "").trim();
+  if (/^G-[A-Z0-9]+$/i.test(envId)) {
+    return envId;
+  }
+  if (
+    typeof document !== "undefined" &&
+    document.querySelector('script[src*="googletagmanager.com/gtag/js"]')
+  ) {
+    return DEFAULT_GA_MEASUREMENT_ID;
+  }
+  return "";
 }
 
 export function initAnalytics() {
@@ -14,6 +24,14 @@ export function initAnalytics() {
   if (!measurementId) return;
 
   gaInitialized = true;
+  if (
+    document.querySelector(`script[src*="googletagmanager.com/gtag/js"]`) &&
+    typeof window.gtag === "function"
+  ) {
+    // Base gtag snippet from index.html is already active; avoid double initialization.
+    return;
+  }
+
   window.dataLayer = window.dataLayer || [];
   window.gtag = function gtag() {
     window.dataLayer.push(arguments);
